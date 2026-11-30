@@ -1,0 +1,265 @@
+# Raíz Local — pedidos con proveedores asociados y comisiones
+
+Marketplace interno de un vivero de la costa de O'Higgins que también hace paisajismo. La
+clienta arma **un solo pedido** con plantas del vivero, de productores asociados y trabajos de
+instaladores externos; la app lo reparte en **una parte por proveedor**, cada proveedor
+confirma la suya, Ventas marca pagos y entregas, y Administración **liquida** a cada proveedor
+con la comisión ya descontada y mira las métricas.
+
+**App publicada:** _se completa al publicar en GitHub Pages_ (`https://<usuario>.github.io/raiz-local-vivero/`)
+
+## Cómo arrancarlo en tu computadora
+
+Hace falta [Node.js](https://nodejs.org/) 20 o superior.
+
+```bash
+npm install
+npm run dev
+```
+
+Abre la app en `http://localhost:5173/raiz-local-vivero/`.
+
+Para verla como queda publicada (con la ruta `/raiz-local-vivero/` de GitHub Pages):
+
+```bash
+npm run build
+npm run preview
+```
+
+Para validar en limpio (borra el caché de TypeScript, compila y corre las pruebas):
+
+```bash
+npm run verificar
+```
+
+## Acceso, roles y «clave del panel»
+
+**No hay contraseña ni login: es acceso local sin verificación de identidad.** Así lo pide el
+encargo: el rol se elige con un selector en el inicio y cualquiera que use este navegador puede
+entrar con cualquier rol. La pantalla de inicio y el pie de página lo dicen.
+
+| Rol | Personas de prueba | Qué hace |
+|---|---|---|
+| Cliente | Carla Fuentes, Diego Morales, Paula Soto, Tomás Herrera, Inés Vergara | Catálogo, carrito, sus pedidos, aceptar o rechazar reasignaciones |
+| Proveedor | uno por cada proveedor de ejemplo | Confirmar o rechazar sus partes, marcarlas Listas o Realizadas, mantener precios, stock y cupos |
+| Ventas | Beto Díaz | Pedidos, pagos, entregas, reasignar partes rechazadas |
+| Administración | Ana Reyes y Rocío Vidal | Todo lo anterior, más métricas, liquidaciones, ajustes, proveedores, comisiones, historial y respaldo |
+
+Hay dos personas de Administración porque **quien propone un ajuste no puede autorizarlo**.
+
+**La única «clave» de la app es la de localStorage:** todo se guarda en la clave
+`raiz-local-vivero`. Para cambiarla, editá la constante `CLAVE_APP` en
+[`src/dominio/persistencia.ts`](src/dominio/persistencia.ts) y volvé a compilar: la app arranca
+con datos de ejemplo nuevos en la clave nueva, sin borrar los de la anterior.
+
+## Qué está simulado y qué no
+
+**Todo es una simulación con datos sintéticos.** No hay backend ni base de datos, no se cobra
+nada, no se envían correos ni mensajes, no hay mapas ni IA, y no se contacta a nadie.
+
+- Los datos del negocio se guardan **solo en el localStorage de este navegador**, en una
+  instantánea versionada (`schemaVersion: 2`, revisión, entidades, eventos y comandos aplicados).
+  Primero se guarda y recién después se muestra el éxito.
+- El carrito es un borrador de la pestaña (`sessionStorage`): sobrevive a una recarga, pero no es
+  dato del negocio.
+- El pago de la clienta se marca a mano (Ventas → pedido → «Marcar como pagado»).
+- Es una demo de una sola sesión de edición: **no hay exclusión entre computadoras**. Entre
+  pestañas del mismo navegador, cada operación lleva la revisión que la persona tenía en
+  pantalla y se rechaza si quedó vieja.
+- Proveedores, personas, correos (`@example.com`), RUT y pedidos son inventados. El catálogo,
+  los precios, las comisiones y las reglas son los del encargo.
+
+## Cómo se preparan los datos sintéticos
+
+La primera vez que se abre la app (si no existe la clave `raiz-local-vivero`) se arma la
+semilla en [`src/dominio/semilla.ts`](src/dominio/semilla.ts):
+
+1. Se crean **50 pedidos** de los últimos ~6 meses pasando por **el mismo motor de comandos que
+   usa la app**, así todo queda coherente (partes, stock, cupos, correlativos e historial). Las
+   fechas se calculan desde el día en que se abre la app, para que el gráfico de 6 meses siempre
+   tenga datos.
+2. Se fija el stock para que **lo disponible coincida con el catálogo del encargo**, salvo el
+   **quillay, que queda con 2 unidades** para ver el límite.
+3. Se aplican los **5 comandos del alcance reforzado**, con revisiones consecutivas: dos
+   propuestas de reasignación (una queda pendiente y otra la rechaza la clienta), un cierre
+   (liquidación de la cuadrilla) y una propuesta de ajuste todavía no aplicada. Se registra
+   además **1 comando rechazado** (un pedido de 3 quillayes cuando quedan 2), sin evento de dominio.
+4. Del registro de comandos quedan solo esos 6, con sus eventos: explican los antecedentes del
+   estado inicial y **no se vuelven a ejecutar al cargar**.
+
+### Valores de partida (iguales sin importar el día en que se abra)
+
+- 50 pedidos; 2 cancelados (N.º 34 y N.º 46).
+- Partes de pedidos vigentes: **7 Pendientes, 10 Confirmadas, 4 Rechazadas, 2 Listas**, y 87
+  entre Realizadas, Entregadas y Liquidadas.
+- Panel sin filtros: venta total **$4.959.900 CLP**, comisión **$591.702 CLP**, ticket promedio
+  **$110.220 CLP**.
+- Quillay: **disponible 2**. El resto de los productos, con el stock del catálogo (lavanda 120,
+  salvia 80, etc.).
+- Partes rechazadas: `par-41-2` (con una reasignación **pendiente** para Carla), `par-43-2`
+  (reasignación **rechazada** por Paula), `par-45-2` y `par-48-1` (sin propuesta: se pueden
+  reasignar).
+- 3 liquidaciones cerradas: productor de nativas, técnico de riego y cuadrilla. La de la
+  cuadrilla (N.º 3) tiene un **ajuste de −$18.000 CLP pendiente**, propuesto por Ana Reyes. Los
+  meses que liquida cada una dependen del día en que se abra la app (son meses anteriores).
+- Pedido N.º 49 (Tomás Herrera): tiene 2 quillayes **pendientes** de confirmar.
+- Pedido N.º 41 (Carla Fuentes): su instalación de riego está **Confirmada** a $85.000 CLP.
+
+## Cómo reiniciar los datos de ejemplo
+
+- Desde la app: **Administración → Respaldo → «Reiniciar datos de ejemplo»** (pide confirmación).
+- O desde la consola del navegador (F12 → Console):
+  ```js
+  localStorage.removeItem("raiz-local-vivero");
+  ```
+  y recargar la página.
+
+## Cómo comprobar los criterios de aceptación
+
+Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio → elegir a X (o
+«Cambiar rol» arriba a la derecha).
+
+1. **Una parte por proveedor; total = partes + despacho.** Entrar como Carla → Catálogo →
+   agregar 10 lavandas, 2 quillayes y 1 instalación de riego → Carrito → elegir «Despacho»,
+   región de O'Higgins, una comuna y una dirección → «Confirmar pedido». El pedido muestra **3
+   partes** (Vivero propio, Productor de nativas, Técnico de riego) y «Total del pedido» = suma de
+   las partes + despacho (gratis porque pasa los $100.000 CLP).
+   - **Caso resuelto del encargo (6 quillayes):** como el encargo pide dejar el quillay en 2,
+     primero entrar como «Productor de nativas del secano» → Mis ofertas → Quillay → Cantidad `4`,
+     motivo «Reposición» → «Registrar movimiento de stock» (disponible: 6). Después, como Carla:
+     10 lavandas, 6 quillayes y 1 instalación → total **$219.400 CLP con despacho gratis**. Como
+     Ventas, en ese pedido: nativas $89.400, comisión 18% $16.092, **neto $73.308**; técnico de
+     riego $85.000, comisión 15% $12.750, **neto $72.250**; vivero propio $45.000, comisión 0%.
+2. **Comisión por categoría; lo propio no se liquida.** Como Ventas, abrir cualquier pedido: cada
+   parte muestra «Comisión del vivero (18% / 12% / 15%)» según la categoría, y la del Vivero
+   propio dice 0%. En Administración → Liquidaciones, el Vivero propio no aparece en la lista de
+   proveedores («lo propio no genera liquidación»). Los porcentajes están en Administración →
+   Comisiones.
+3. **Confirmar descuenta stock o cupo; rechazar lo devuelve.** Como Carla, el catálogo dice
+   «Quillay — Disponible: 2». Entrar como Productor de nativas → Mis partes → Pendientes → pedido
+   N.º 49 → «Confirmar». El catálogo pasa a **«Sin stock»** y ya no deja agregarlo. Volver al
+   proveedor → pestaña Confirmadas → «Rechazar» (con motivo) → el quillay vuelve a «Disponible: 2».
+   En servicios, el catálogo y el carrito muestran «Cupo semana del …: quedan X de Y»; cada semana
+   (lunes a domingo) tiene su propio cupo.
+4. **Reasignar una parte rechazada; la clienta ve el cambio de precio.** Entrar como Carla → Mis
+   pedidos → N.º 41: la parte del quillay rechazada tiene una propuesta con la tabla «Antes /
+   Propuesta» (proveedor, oferta, plazo y total) y la frase «Baja $4.800 CLP: de $29.800 CLP a
+   $25.000 CLP». «Aceptar el cambio» crea la **versión 2** de la parte con el proveedor nuevo y
+   deja la anterior en «Versiones anteriores». Para crear una propuesta: como Ventas → Pedidos →
+   «Solo con partes rechazadas» → N.º 45 o N.º 48 → «Reasignar a otra oferta»: solo ofrece ofertas
+   de la **misma categoría** y compara disponibilidad, plazo y total antes de enviarla.
+5. **Solo entran partes Entregadas o Realizadas de pedidos pagados; una liquidada no vuelve a
+   entrar.** Como Ana → Liquidaciones → elegir proveedor y mes: la lista muestra solo esas partes.
+   Si en ese mes hay partes entregadas de pedidos sin pagar (la semilla tiene dos: N.º 13 y
+   N.º 31), aparecen en el cuadro «No entran» con el motivo «El pedido todavía no está pagado».
+   «Confirmar liquidación» → las partes pasan a **Liquidada**. Al volver a elegir el mismo
+   proveedor y mes: «no tiene partes para liquidar».
+6. **Despacho.** En el carrito: retiro en sede = gratis. Despacho con menos de $100.000 CLP:
+   O'Higgins $8.000, Región Metropolitana $15.000, resto del país $25.000 (debajo de las opciones
+   dice cuánto falta para que sea gratis). Desde $100.000 CLP: «Despacho gratis».
+7. **Servicios con 5 días de anticipación.** En el carrito, poner la fecha del servicio a menos
+   de 5 días: aparece «Los servicios se piden con 5 días de anticipación: la primera fecha posible
+   es el …» y «Confirmar pedido» queda deshabilitado.
+8. **El panel coincide con los listados.** Como Ana → Métricas → elegir un mes y/o un proveedor:
+   debajo de «Partes por estado» dice **«✓ Venta, comisión y partes por estado coinciden con la
+   suma del listado…»**. «Ver estos pedidos en el listado →» abre Pedidos con los mismos filtros:
+   el «Resumen de lo listado» muestra la misma venta, comisión y partes por estado.
+9. **Los datos siguen al recargar; todo se usa a 360 px.** Hacer cualquier cambio y recargar
+   (F5): sigue ahí. Para el celular: F12 → ícono de dispositivo → ancho 360. Ninguna pantalla se
+   desborda; la tabla de cada liquidación pasa a fichas.
+10. **Proveedor y comisión congelados.** Como Ana → Ofertas → proveedor «Técnico de riego» →
+    Instalación de riego → precio `95000` → «Revisar cambio de precio» → «Confirmar precio
+    nuevo»: pasa a **versión 2** y el historial de precios conserva $85.000 (versión 1). En
+    Pedidos → N.º 41, la instalación **Confirmada sigue en $85.000 CLP** y dice «Precio congelado
+    (versión 1 de la oferta). Hoy la oferta cuesta $95.000 CLP (versión 2)». Un pedido nuevo usa
+    $95.000. (Las reasignaciones también registran versión nueva y guardan la anterior.)
+11. **Mismo id y mismos datos: un solo efecto.** Como Ana → Historial → Comandos: en cualquier
+    comando aplicado, «Prueba: reenviar igual» responde «no hubo un segundo efecto. Devolvió el
+    mismo resultado» y la revisión no cambia. «Prueba: reenviar con otros datos» responde «ya se
+    registró con otros datos» y la revisión tampoco cambia. En la app, un doble clic reusa el
+    mismo id y avisa que «no se aplicó dos veces».
+12. **Revisión desactualizada o requisito inválido.** *Revisión:* abrir la app en dos pestañas
+    como Proveedor «Vivero propio» → Mis ofertas → Lavanda. En la pestaña A escribir un precio y
+    «Revisar cambio de precio» (sin confirmar). En la pestaña B cambiar y confirmar otro precio.
+    Volver a A → «Confirmar precio nuevo»: «La oferta Lavanda cambió mientras la mirabas: tenías
+    la revisión 1 y ahora es la 2…» y no se guarda nada. *Requisito:* como proveedor, «Rechazar»
+    una parte sin escribir el motivo → «No se guardó. Contanos por qué rechazás la parte.» y la
+    parte sigue igual; o, con el quillay en «Sin stock», confirmar otra parte de quillay → «No se
+    puede confirmar. Quillay: sin stock.»
+13. **Fallo de guardado, migración y copia inválida.** Como Ana → Respaldo → tildar «Simular
+    fallo del próximo guardado» (aparece un aviso arriba en todas las pantallas). Cambiar de rol
+    a una clienta (sin recargar), armar un carrito y confirmar: **«No se guardó… No se perdió
+    nada»**, el carrito queda intacto, y «Reintentar» guarda **una sola vez** (Historial: un solo
+    comando). El fallo simulado vive en la memoria de la pestaña: se pierde si se recarga.
+    *Migración:* Respaldo → «Descargar copia v1» → «Elegir archivo…» con esa copia → dice
+    «Formato v1: se va a migrar a v2… conservando ids y cantidades» → «Sí, restaurar» → mismos
+    pedidos e ids, revisión 1. *Copia inválida:* «Descargar copia inválida» → elegirla → «Esta
+    copia no se puede restaurar. No se cambió nada» con el motivo (una referencia inexistente). Lo
+    mismo pasa con un archivo cortado a mano.
+14. **Historial y ajustes vinculados.** Como Ana → Liquidaciones → N.º 3 → el ajuste de −$18.000
+    pendiente avisa que lo propuso ella y no deja autorizarlo («Quien crea una propuesta no puede
+    decidirla»). Entrar como Rocío Vidal → «Autorizar»: el **neto cerrado no cambia**, el ajuste
+    queda abajo como registro vinculado y aparece «Neto con ajustes». Las partes guardan sus
+    versiones anteriores y las líneas su precio y comisión aplicados; Historial muestra comandos y
+    eventos con quién, cuándo y sobre qué revisión.
+15. **Resúmenes y exportaciones concilian; nada de 0% ni promedio 0 sin datos.** Liquidación →
+    «Conciliación: ✓ La ficha coincide con la suma de sus líneas, con las partes liquidadas y con
+    el CSV»; «Descargar CSV» trae las mismas cifras. Métricas concilia con el listado (punto 8).
+    En Métricas, elegir un mes sin ventas (por ejemplo, el más antiguo de la lista): ticket
+    promedio, reparto propio/terceros y top 5 dicen **«Sin datos»** (no «0%» ni «$0» de promedio).
+    Lo mismo vale para la tasa de rechazo y las horas de confirmación de un proveedor que todavía
+    no respondió ninguna parte.
+16. **Repositorio y README.** Este repositorio, con este README y la URL de GitHub Pages de
+    arriba.
+
+## Decisiones tomadas donde el encargo no lo dice o se contradice
+
+- **Quillay en 2 frente al caso de 6 quillayes.** El encargo pide las dos cosas. Se respeta la
+  semilla (quillay en 2) y el caso se reproduce reponiendo stock como proveedor (punto 1). Las
+  pruebas automáticas verifican el caso exacto.
+- **Lovable / GitHub.** El stack del encargo menciona Lovable; el criterio 16 acepta GitHub o
+  Lovable. Se entrega en GitHub con React, Tailwind y localStorage, como pide el stack, para poder
+  correr las pruebas de dominio (idempotencia, migración, fallo de guardado).
+- **Pendiente no reserva.** Como dice el encargo, *confirmar* una parte descuenta stock o cupo.
+  Una parte pendiente no reserva: si al confirmar ya no alcanza, se rechaza con el motivo.
+- **Rechazar una parte confirmada** también se permite (y devuelve lo reservado).
+- **Quién marca cada estado:** el proveedor confirma, rechaza y marca Lista o Realizada; Ventas
+  marca Entregada y el pago; Administración liquida.
+- **Estado del pedido** derivado de sus partes (Enviado, En curso, Completo); Cancelado se marca a
+  mano y solo si ninguna parte está Entregada, Realizada o Liquidada.
+- **Despacho:** se calcula y se congela al confirmar el pedido. Las partes rechazadas no se cobran
+  mientras no se reasignen.
+- **Servicios:** solo con despacho a una comuna de O'Higgins; el cupo es el de la semana de la
+  fecha del servicio.
+- **Reasignación:** la propone Ventas y la decide la clienta. Todas las líneas de la parte pasan a
+  un mismo proveedor nuevo, con ofertas de la misma categoría.
+- **Comisión:** se redondea al peso por línea; se congela en cada línea al confirmar el pedido.
+  Kit de riego = insumos (12%).
+- **Venta (métricas y listados):** partes Confirmadas o posteriores de pedidos no cancelados, sin
+  despacho, por mes de creación del pedido.
+- **Montos:** «$45.000 CLP», para que no se lean como dólares ni pesos argentinos.
+- **Pedidos de la semilla y eventos:** solo los 6 comandos del alcance reforzado tienen eventos;
+  los pedidos de la semilla se informan como «sin eventos» en la reconstrucción, en vez de
+  mostrarlos como coincidencia.
+
+## Stack y estructura
+
+React 19 + TypeScript + Vite + Tailwind CSS v4, React Router (`HashRouter`, para que funcione en
+GitHub Pages sin configuración de servidor) y localStorage. Pruebas con Vitest y Testing Library.
+
+```
+src/dominio/     reglas, comandos, persistencia, semilla y métricas (sin React, probado)
+src/estado/      conexión con React: guardar primero, reintentar con el mismo id
+src/componentes/ piezas de interfaz
+src/pantallas/   pantallas por rol
+src/test/        pruebas
+```
+
+```bash
+npm test
+```
+
+Las pruebas cubren el caso resuelto exacto, despacho, anticipación con reloj fijo, stock y cupo
+semanal, proveedor y comisión congelados, idempotencia, revisión desactualizada, fallo del
+guardado con reintento, migración v1 → v2, copias inválidas, liquidaciones, ajustes, «Sin datos»
+y la conciliación de la semilla.

@@ -1,0 +1,50 @@
+/* Tipografías del encargo: Fraunces (títulos) y Manrope (texto). El @import va
+   antes de Tailwind. Si no cargan (sin internet), quedan las de reserva. */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Manrope:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+/* Identidad visual de Raíz Local: jardín seco de la costa central. */
+@theme {
+  --font-titulo: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-texto: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-salvia: #5e7a4e; /* verde salvia: acciones y estados confirmados */
+  --color-ocre: #c9a66b; /* ocre de maicillo: acentos y estados en espera */
+  --color-arena: #f6f3ec; /* fondo claro */
+  --color-monte: #2f4a3a; /* verde oscuro: encabezado y títulos */
+  --color-terracota: #b5523b; /* rechazos, alertas y errores */
+  --color-tinta: #23261f; /* texto */
+  --color-ladrillo: #8a3a28; /* terracota oscura para texto sobre fondos terracota claros */
+  --color-piedra: #5d6257; /* texto secundario (contraste AA sobre arena y blanco) */
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--color-arena);
+  color: var(--color-tinta);
+  font-family: var(--font-texto);
+  line-height: 1.5;
+}
+#root {
+  min-height: 100svh;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-titulo);
+  color: var(--color-monte);
+  line-height: 1.2;
+}
+
+/* Foco visible para usar todo con teclado. */
+:focus-visible {
+  outline: 3px solid var(--color-ocre);
+  outline-offset: 2px;
+}
+
+/* Números alineados en montos y tablas. */
+.cifras {
+  font-variant-numeric: tabular-nums;
+}
