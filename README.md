@@ -244,6 +244,24 @@ Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio �
   los pedidos de la semilla se informan como «sin eventos» en la reconstrucción, en vez de
   mostrarlos como coincidencia.
 
+## Identidad visual
+
+Paleta del encargo, usada tal cual: verde salvia `#5E7A4E` (acciones y estados confirmados),
+ocre de maicillo `#C9A66B` (acentos, estados en espera y foco del teclado), fondo `#F6F3EC`,
+verde oscuro `#2F4A3A` (encabezado y títulos), terracota `#B5523B` (rechazos y alertas) y tinta
+`#23261F` (texto). Tipografías: Fraunces (títulos) y Manrope (texto). Los estados siempre llevan
+color **y** texto.
+
+Para que todo se lea bien (contraste y daltonismo) se agregaron **tonos derivados de la misma
+paleta**, solo donde hacía falta:
+
+| Tono | Dónde | Por qué |
+|---|---|---|
+| `#8A3A28` (terracota oscura) | Texto sobre fondos terracota claros (estado «Rechazada», avisos de error) | Como texto sobre su propio fondo claro, la terracota del encargo da 4,05:1, debajo del mínimo de 4,5:1; este tono da 6,3:1 |
+| `#5D6257` (piedra) | Texto secundario | Gris cálido con contraste suficiente: 5,7:1 sobre el fondo y 6,3:1 sobre blanco |
+| `#3D6A28` y `#C4973A` | Barras de venta y comisión del gráfico de 6 meses | Salvia y ocre más saturados: con los tonos originales, apagados y de luminosidad parecida, las dos series se confunden para personas con daltonismo. Se validaron con un verificador de paletas; el gráfico lleva además leyenda y una tabla con los mismos números |
+| `#9FB98C` | Hoja clara del ícono de la pestaña | Salvia aclarado para que la hoja se distinga sobre el verde oscuro |
+
 ## Stack y estructura
 
 React 19 + TypeScript + Vite + Tailwind CSS v4, React Router (`HashRouter`, para que funcione en
