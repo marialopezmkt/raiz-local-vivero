@@ -102,7 +102,7 @@ function PrecioCongelado({ e, ofertaId, version }: { e: Entidades; ofertaId: str
 export function Comparacion({ filas }: { filas: { etiqueta: string; antes: ReactNode; despues: ReactNode }[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-72 text-sm">
+      <table className="w-full text-xs sm:text-sm">
         <thead>
           <tr className="text-left text-xs text-piedra">
             <th scope="col" className="py-1 pr-2 font-semibold"></th>
@@ -133,9 +133,12 @@ export function comparacionDePropuesta(e: Entidades, parte: Parte, prop: Propues
   const plazo = (ids: string[]) => Math.max(...ids.map((id) => e.ofertas.find((o) => o.id === id)?.plazoDias ?? 0));
   const idsAntes = antes.lineas.map((l) => l.ofertaId);
   const idsDespues = c.reemplazos.map((r) => r.ofertaId);
+  const cantidad = (lineaId: string) => antes.lineas.find((l) => l.id === lineaId)?.cantidad;
+  const ofertasAntes = antes.lineas.map((l) => `${l.cantidad} × ${nombres([l.ofertaId])}`).join(" + ");
+  const ofertasDespues = c.reemplazos.map((r) => `${cantidad(r.lineaId)} × ${nombres([r.ofertaId])}`).join(" + ");
   return [
     { etiqueta: "Proveedor", antes: nombreProveedor(e, antes.proveedorId), despues: nombreProveedor(e, c.proveedorNuevoId) },
-    { etiqueta: "Oferta", antes: nombres(idsAntes), despues: nombres(idsDespues) },
+    { etiqueta: "Oferta", antes: ofertasAntes, despues: ofertasDespues },
     { etiqueta: "Plazo", antes: `${plazo(idsAntes)} días`, despues: `${plazo(idsDespues)} días` },
     { etiqueta: "Total", antes: <Monto valor={c.totalAnterior} />, despues: <Monto valor={c.totalNuevo} className="font-bold" /> },
   ];

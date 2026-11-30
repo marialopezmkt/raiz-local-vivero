@@ -143,14 +143,13 @@ interface Opcion {
   textoDisponibilidad: string;
 }
 
-/** Opciones de reemplazo: mismas categorías, todas del mismo proveedor. */
+/** Opciones de reemplazo: mismas categorías, todas de un mismo proveedor distinto del que rechazó. */
 function opcionesPara(e: ReturnType<typeof useDatos>["entidades"], parte: Parte): Opcion[] {
   const ahora = relojSistema();
   const opciones: Opcion[] = [];
   for (const prov of e.proveedores) {
-    const porLinea = parte.lineas.map((l) =>
-      e.ofertas.filter((o) => o.proveedorId === prov.id && o.categoria === l.categoria && !(prov.id === parte.proveedorId && o.id === l.ofertaId)),
-    );
+    if (prov.id === parte.proveedorId) continue;
+    const porLinea = parte.lineas.map((l) => e.ofertas.filter((o) => o.proveedorId === prov.id && o.categoria === l.categoria));
     if (porLinea.some((c) => c.length === 0)) continue;
     let combinaciones: Oferta[][] = [[]];
     for (const candidatas of porLinea) combinaciones = combinaciones.flatMap((c) => candidatas.map((o) => [...c, o])).slice(0, 12);
@@ -215,7 +214,7 @@ function Reasignar({ parte }: { parte: Parte }) {
     <div className="flex flex-col gap-3">
       <p className="font-semibold">Reasignar: elegí otra oferta de {categorias}</p>
       {opciones.length === 0 ? (
-        <p className="text-sm text-piedra">No hay otras ofertas de la misma categoría.</p>
+        <p className="text-sm text-piedra">No hay ofertas de otro proveedor en la misma categoría.</p>
       ) : (
         <fieldset className="flex flex-col gap-2">
           <legend className="sr-only">Opciones de reemplazo</legend>
@@ -227,7 +226,7 @@ function Reasignar({ parte }: { parte: Parte }) {
               <input type="radio" name={`re-${parte.id}`} disabled={!o.disponible} checked={elegida === o.clave} onChange={() => setElegida(o.clave)} className="mt-1 size-5 accent-salvia" />
               <span className="flex-1">
                 <span className="block font-semibold">
-                  {o.ofertas.map((x) => x.nombre).join(" + ")} · {nombreProveedor(e, o.proveedorId)}
+                  {o.ofertas.map((x, i) => `${parte.lineas[i].cantidad} × ${x.nombre}`).join(" + ")} · {nombreProveedor(e, o.proveedorId)}
                 </span>
                 <span className="block">
                   Total <Monto valor={o.total} /> · plazo {o.plazo} días
@@ -244,7 +243,11 @@ function Reasignar({ parte }: { parte: Parte }) {
           <Comparacion
             filas={[
               { etiqueta: "Proveedor", antes: nombreProveedor(e, parte.proveedorId), despues: nombreProveedor(e, opcion.proveedorId) },
-              { etiqueta: "Oferta", antes: parte.lineas.map((l) => l.nombre).join(", "), despues: opcion.ofertas.map((o) => o.nombre).join(", ") },
+              {
+                etiqueta: "Oferta",
+                antes: parte.lineas.map((l) => `${l.cantidad} × ${l.nombre}`).join(" + "),
+                despues: opcion.ofertas.map((o, i) => `${parte.lineas[i].cantidad} × ${o.nombre}`).join(" + "),
+              },
               { etiqueta: "Disponibilidad", antes: "Rechazada", despues: opcion.textoDisponibilidad },
               { etiqueta: "Plazo", antes: `${plazoAntes} días`, despues: `${opcion.plazo} días` },
               { etiqueta: "Total", antes: <Monto valor={totalAntes} />, despues: <Monto valor={opcion.total} className="font-bold" /> },

@@ -427,8 +427,8 @@ const proponerReasignacion: Manejador = (e, cmd, actor) => {
     nuevas.push({ ...linea, ofertaId: oferta.id, precioUnitario: vigente.precio });
   }
   if (pedidos.length !== parte.lineas.length) return rechazo("datos-invalidos", "Hay reemplazos para líneas que no son de esta parte.");
-  if (proveedorNuevoId === parte.proveedorId && nuevas.every((n, i) => n.ofertaId === parte.lineas[i].ofertaId))
-    return rechazo("datos-invalidos", "Elegí una oferta distinta de la que se rechazó.");
+  if (proveedorNuevoId === parte.proveedorId)
+    return rechazo("datos-invalidos", "Este proveedor rechazó la parte: el reemplazo tiene que ser de otro proveedor.");
   const falta = faltante(e, nuevas);
   if (falta) return rechazo(falta.codigo, falta.mensaje);
 

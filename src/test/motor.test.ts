@@ -155,6 +155,13 @@ describe("criterio 4 y 10: reasignación y proveedor y comisión congelados", ()
     expect(r.resultado).toMatchObject({ ok: false, codigo: "datos-invalidos" });
   });
 
+  it("no acepta reemplazos del mismo proveedor que rechazó la parte, y no escribe nada", () => {
+    const s0 = conQuillayRechazado();
+    const r = proponer(s0, "of-romerillo");
+    expect(r.resultado).toMatchObject({ ok: false, codigo: "datos-invalidos" });
+    expect(r.estado).toEqual(s0);
+  });
+
   it("la propuesta muestra total anterior y nuevo y no cambia la parte hasta que la clienta acepta", () => {
     const s0 = conQuillayRechazado();
     const s = proponer(s0, "of-agave").estado;

@@ -234,7 +234,8 @@ Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio �
 - **Servicios:** solo con despacho a una comuna de O'Higgins; el cupo es el de la semana de la
   fecha del servicio.
 - **Reasignación:** la propone Ventas y la decide la clienta. Todas las líneas de la parte pasan a
-  un mismo proveedor nuevo, con ofertas de la misma categoría.
+  un mismo proveedor nuevo, **distinto del que la rechazó**, con ofertas de la misma categoría y
+  las mismas cantidades.
 - **Comisión:** se redondea al peso por línea; se congela en cada línea al confirmar el pedido.
   Kit de riego = insumos (12%).
 - **Venta (métricas y listados):** partes Confirmadas o posteriores de pedidos no cancelados, sin

@@ -96,7 +96,7 @@ export function MisPartes() {
   );
 }
 
-function ParteProveedor({ parte, onHecho }: { parte: Parte; onHecho: (m: string) => void }) {
+function ParteProveedor({ parte, onHecho }: { parte: Parte; onHecho: (m: string | null) => void }) {
   const { entidades: e } = useDatos();
   const { hacer, error, reintentar, puedeReintentar } = useOperacion();
   const [rechazando, setRechazando] = useState(false);
@@ -108,11 +108,12 @@ function ParteProveedor({ parte, onHecho }: { parte: Parte; onHecho: (m: string)
 
   const mover = (tipo: "confirmarParte" | "rechazarParte" | "marcarLista" | "marcarRealizada", mensaje: string, datos: Record<string, unknown> = {}) => {
     const r = hacer(tipo, { entidad: "parte", id: parte.id }, datos, parte.revision, mensaje);
-    if (r?.ok) onHecho(mensaje);
+    // Si falló, se borra el aviso de la operación anterior para que no quede junto al error.
+    onHecho(r?.ok ? mensaje : null);
   };
   const conReintento = () => {
     const r = reintentar();
-    if (r?.ok) onHecho("Se guardó al reintentar.");
+    onHecho(r?.ok ? "Se guardó al reintentar." : null);
   };
 
   return (
