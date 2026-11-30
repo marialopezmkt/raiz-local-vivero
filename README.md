@@ -6,7 +6,9 @@ instaladores externos; la app lo reparte en **una parte por proveedor**, cada pr
 confirma la suya, Ventas marca pagos y entregas, y Administración **liquida** a cada proveedor
 con la comisión ya descontada y mira las métricas.
 
-**App publicada:** _se completa al publicar en GitHub Pages_ (`https://<usuario>.github.io/raiz-local-vivero/`)
+**App publicada:** https://marialopezmkt.github.io/raiz-local-vivero/
+
+**Repositorio:** https://github.com/marialopezmkt/raiz-local-vivero
 
 ## Cómo arrancarlo en tu computadora
 
