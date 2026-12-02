@@ -116,7 +116,8 @@ export type EstadoParte =
   | "Lista"
   | "Realizada"
   | "Entregada"
-  | "Liquidada";
+  | "Liquidada"
+  | "Cancelada";
 
 /** Línea congelada al confirmar el pedido: proveedor, precio y comisión no cambian aunque cambie la oferta o la configuración. */
 export interface Linea {
@@ -167,6 +168,8 @@ export interface Parte {
   rechazadaEn: Instante | null;
   /** Lo que escribió el proveedor al rechazar (se muestra a la clienta y a Ventas). */
   motivoRechazo: string | null;
+  /** Solo si está Cancelada: lo que escribió la clienta al cancelarla. */
+  motivoCancelacion?: string;
   /** Cuándo quedó Entregada o Realizada: define el período de liquidación. */
   cerradaEn: Instante | null;
   historial: VersionParte[];
@@ -280,6 +283,7 @@ export type TipoComando =
   | "marcarEntregada"
   | "marcarPagado"
   | "cancelarPedido"
+  | "cancelarParte"
   | "proponerReasignacion"
   | "proponerAjuste"
   | "decidirPropuesta"

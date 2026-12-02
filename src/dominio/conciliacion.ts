@@ -78,7 +78,8 @@ export interface Reconstruccion {
 /**
  * Reconstruye cada parte de un pedido desde sus eventos (último estado y últimos montos
  * fijados) y lo compara con la ficha. Las partes que vienen de la semilla no tienen
- * eventos: se informan como tales, no como coincidencia.
+ * eventos: se informan como tales, no como coincidencia. Si una cambió después, sus
+ * eventos dan el estado pero no el monto (brutoEventos null): se compara solo el estado.
  */
 export function reconstruirPedido(estado: EstadoV2, pedidoId: string): Reconstruccion[] {
   return estado.entidades.partes
@@ -98,7 +99,7 @@ export function reconstruirPedido(estado: EstadoV2, pedidoId: string): Reconstru
         estadoEventos: ultimoEstado,
         brutoFicha,
         brutoEventos,
-        coincide: ultimoEstado === parte.estado && brutoEventos === brutoFicha,
+        coincide: ultimoEstado === parte.estado && (brutoEventos === null || brutoEventos === brutoFicha),
       };
     });
 }

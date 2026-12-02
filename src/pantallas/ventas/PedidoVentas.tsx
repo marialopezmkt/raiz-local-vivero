@@ -92,7 +92,9 @@ function HistorialPedido({ pedidoId }: { pedidoId: string }) {
               {r.sinEventos
                 ? `Parte ${r.parteId}: sin eventos propios.`
                 : r.coincide
-                  ? `✓ Parte ${r.parteId}: los eventos dan ${r.estadoEventos} y ${formatearCLP(r.brutoEventos ?? 0)}, igual que la ficha.`
+                  ? r.brutoEventos === null
+                    ? `✓ Parte ${r.parteId}: los eventos dan ${r.estadoEventos}, igual que la ficha. El monto viene de los datos de ejemplo.`
+                    : `✓ Parte ${r.parteId}: los eventos dan ${r.estadoEventos} y ${formatearCLP(r.brutoEventos)}, igual que la ficha.`
                   : `✗ Parte ${r.parteId}: los eventos dan ${r.estadoEventos ?? "sin estado"} y ${r.brutoEventos === null ? "sin monto" : formatearCLP(r.brutoEventos)}; la ficha dice ${r.estadoFicha} y ${formatearCLP(r.brutoFicha)}.`}
             </li>
           ))}

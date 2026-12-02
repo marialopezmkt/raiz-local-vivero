@@ -78,6 +78,7 @@ Lo que no figura en esta tabla se rechaza. Administración también puede hacer 
 |---|---|---|---|---|
 | — | Pendiente | Cliente | Confirma el pedido | No reserva |
 | Pendiente | Confirmada | Proveedor | Alcanza el stock o el cupo | **Reserva** |
+| Pendiente | Cancelada | Cliente del pedido | Escribe el motivo y queda otra parte sin cancelar | Nada: no había reservado |
 | Pendiente | Rechazada | Proveedor | Escribe el motivo | Nada: no había reservado |
 | Confirmada | Rechazada | Proveedor | Escribe el motivo | **Devuelve** lo reservado |
 | Confirmada | Lista | Proveedor | La parte tiene solo productos | Sigue reservado |
@@ -86,7 +87,7 @@ Lo que no figura en esta tabla se rechaza. Administración también puede hacer 
 | Rechazada | Pendiente | Cliente | Acepta una reasignación | No reserva hasta que el proveedor nuevo confirme |
 | Entregada o Realizada | Liquidada | Administración | El pedido está pagado y la parte entra en la liquidación | Sigue consumido |
 
-**Liquidada** es final. Si el pedido está cancelado, sus partes ya no cambian de estado.
+**Liquidada** y **Cancelada** son finales. Si el pedido está cancelado, sus partes ya no cambian de estado.
 
 ### Pedido
 
@@ -95,7 +96,7 @@ Se deriva de sus partes, salvo Cancelado. Se usa la primera fila que se cumple:
 | Estado | Cuándo |
 |---|---|
 | **Cancelado** | El cliente del pedido, Ventas o Administración lo canceló, con motivo. Solo se puede si ninguna parte está Entregada, Realizada o Liquidada. Libera lo reservado |
-| **Enviado** | Todas las partes no rechazadas están Pendientes |
+| **Enviado** | Todas las partes que no están Rechazadas ni Canceladas están Pendientes |
 | **Completo** | Ninguna parte está Pendiente, Confirmada o Lista, y al menos una está Entregada, Realizada o Liquidada |
 | **En curso** | Cualquier otro caso |
 
@@ -129,13 +130,14 @@ Archivos: [`reglas.ts`](src/dominio/reglas.ts), [`liquidacion.ts`](src/dominio/l
 | Comisión de línea | subtotal × comisión congelada, redondeada al peso (medio peso hacia arriba) |
 | Bruto y comisión de la parte | suma de sus líneas |
 | Neto de la parte | bruto − comisión |
-| Total del pedido | suma del bruto de las partes **no rechazadas** + despacho |
+| Total del pedido | suma del bruto de las partes que **no están Rechazadas ni Canceladas** + despacho |
 
 **Comisión vigente por categoría:** plantas 18%, insumos y sustratos 12%, servicios de instalación
 15%. Lo propio del vivero lleva 0% y no se liquida. La categoría es la de la **oferta**: el rubro del
 proveedor es su categoría principal y no cambia la comisión de una línea.
 
-**Despacho:** se calcula con el subtotal de todas las partes al confirmar el pedido y queda fijo.
+**Despacho:** se calcula con el subtotal de todas las partes al confirmar el pedido y queda fijo, aunque
+después se rechace o se cancele una parte.
 Retiro en sede, gratis. Desde $100.000 CLP inclusive, gratis. Si no: O'Higgins $8.000, Región
 Metropolitana $15.000, resto del país $25.000.
 

@@ -6,7 +6,7 @@ import { totalesDe } from "./reglas";
 import type { Entidades, EstadoParte, Parte, Pedido, Periodo } from "./tipos";
 import { ESTADOS_VENTA } from "./transiciones";
 
-export const TODOS_LOS_ESTADOS: EstadoParte[] = ["Pendiente", "Confirmada", "Rechazada", "Lista", "Realizada", "Entregada", "Liquidada"];
+export const TODOS_LOS_ESTADOS: EstadoParte[] = ["Pendiente", "Confirmada", "Rechazada", "Lista", "Realizada", "Entregada", "Liquidada", "Cancelada"];
 
 export interface FiltroVentas {
   /** Mes de creación del pedido; null = todos. */

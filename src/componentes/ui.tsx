@@ -58,6 +58,7 @@ const ESTILO_PARTE: Record<EstadoParte, string> = {
   Realizada: "bg-salvia text-white border-salvia",
   Entregada: "bg-salvia text-white border-salvia",
   Liquidada: "bg-monte text-white border-monte",
+  Cancelada: "bg-white text-piedra border-piedra",
 };
 
 const ESTILO_PEDIDO: Record<EstadoPedido, string> = {
@@ -93,6 +94,7 @@ export const FRASE_PARTE: Record<EstadoParte, string> = {
   Realizada: "El trabajo ya está hecho.",
   Entregada: "Ya está entregada.",
   Liquidada: "Ya se le pagó al proveedor.",
+  Cancelada: "La clienta la canceló antes de que se confirmara.",
 };
 
 // ---------- Avisos y estados vacíos ----------

@@ -5,6 +5,7 @@
 // |------------|------------|-----------------|------------------------------------------------|
 // | Pendiente  | Confirmada | Proveedor       | Reserva stock o cupo (si no alcanza, rechazo)  |
 // | Pendiente  | Rechazada  | Proveedor       | Nada (todavía no reservaba)                    |
+// | Pendiente  | Cancelada  | Cliente         | Nada (todavía no reservaba); es final          |
 // | Confirmada | Rechazada  | Proveedor       | Devuelve lo reservado                          |
 // | Confirmada | Lista      | Proveedor       | Sigue reservado (solo partes de productos)     |
 // | Confirmada | Realizada  | Proveedor       | Pasa a consumido (partes con algún servicio)   |
@@ -17,10 +18,11 @@
 // Cancelar el pedido (Ventas o Cliente) no cambia el estado de sus partes: el pedido
 // pasa a Cancelado y todo lo que reservaban sus partes se libera. Solo se puede
 // cancelar si ninguna parte está Entregada, Realizada o Liquidada.
+// La última parte sin cancelar no se cancela sola: en ese caso se cancela el pedido.
 //
 // Estado del pedido (derivado, salvo Cancelado):
 //  - Cancelado: tiene cancelación registrada.
-//  - Enviado:   todas sus partes vigentes están Pendientes.
+//  - Enviado:   todas sus partes vigentes (ni Rechazadas ni Canceladas) están Pendientes.
 //  - Completo:  ninguna parte está Pendiente, Confirmada o Lista, y al menos una
 //               está Entregada, Realizada o Liquidada.
 //  - En curso:  cualquier otro caso.
@@ -44,6 +46,7 @@ export interface Transicion {
 export const TRANSICIONES: Transicion[] = [
   { desde: "Pendiente", hacia: "Confirmada", roles: ["proveedor", "admin"] },
   { desde: "Pendiente", hacia: "Rechazada", roles: ["proveedor", "admin"] },
+  { desde: "Pendiente", hacia: "Cancelada", roles: ["cliente"] },
   { desde: "Confirmada", hacia: "Rechazada", roles: ["proveedor", "admin"] },
   { desde: "Confirmada", hacia: "Lista", roles: ["proveedor", "admin"], soloPara: "producto" },
   { desde: "Confirmada", hacia: "Realizada", roles: ["proveedor", "admin"], soloPara: "servicio" },
@@ -56,6 +59,8 @@ export const TRANSICIONES: Transicion[] = [
 /** Estados que tienen stock o cupo tomado. */
 export const ESTADOS_RESERVADO: EstadoParte[] = ["Confirmada", "Lista"];
 export const ESTADOS_CONSUMIDO: EstadoParte[] = ["Entregada", "Realizada", "Liquidada"];
+/** Estados que no se cobran: no suman al total del pedido. */
+export const ESTADOS_SIN_COBRO: EstadoParte[] = ["Rechazada", "Cancelada"];
 /** Estados que cuentan como venta confirmada (panel y listados usan la misma lista). */
 export const ESTADOS_VENTA: EstadoParte[] = ["Confirmada", "Lista", "Realizada", "Entregada", "Liquidada"];
 /** Estados que pueden entrar en una liquidación. */

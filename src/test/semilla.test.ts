@@ -32,6 +32,7 @@ describe("semilla: datos de arranque del encargo", () => {
     expect(e.pedidos).toHaveLength(50);
     expect(contar("Pendiente")).toBeGreaterThanOrEqual(6);
     expect(contar("Rechazada")).toBe(4);
+    expect(contar("Cancelada")).toBe(1);
     expect(contar("Confirmada")).toBeGreaterThanOrEqual(8);
     expect(contar("Entregada") + contar("Realizada")).toBeGreaterThanOrEqual(25);
     expect(e.liquidaciones).toHaveLength(3);

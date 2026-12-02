@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { estadoPedido, partesDePedido, totalPedido } from "@/dominio/reglas";
 import { formatearInstante } from "@/dominio/reloj";
-import { ChipPago, ChipPedido, EnlaceBoton, Monto, Titulo, Vacio } from "@/componentes/ui";
+import { ChipPago, ChipParte, ChipPedido, EnlaceBoton, Monto, Titulo, Vacio } from "@/componentes/ui";
+import { nombreProveedor } from "@/estado/consultas";
 import { useDatos, useTienda } from "@/estado/Tienda";
 
 export function MisPedidos() {
@@ -41,6 +42,14 @@ export function MisPedidos() {
                       {formatearInstante(p.creado, e.configuracion.zonaHoraria)} · {partes.length} {partes.length === 1 ? "parte" : "partes"}
                     </span>
                   </div>
+                  <ul className="mt-3 flex flex-col gap-1 border-t border-monte/10 pt-2 text-sm" aria-label="Estado de cada parte">
+                    {partes.map((x) => (
+                      <li key={x.id} className="flex items-center justify-between gap-2">
+                        <span>{nombreProveedor(e, x.proveedorId)}</span>
+                        <ChipParte estado={x.estado} />
+                      </li>
+                    ))}
+                  </ul>
                   {pendientes.has(p.id) && <p className="mt-2 text-sm font-semibold text-ladrillo">Tenés un cambio de proveedor para revisar.</p>}
                 </Link>
               </li>

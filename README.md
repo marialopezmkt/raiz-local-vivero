@@ -46,7 +46,7 @@ entrar con cualquier rol. La pantalla de inicio y el pie de página lo dicen.
 
 | Rol | Personas de prueba | Qué hace |
 |---|---|---|
-| Cliente | Carla Fuentes, Diego Morales, Paula Soto, Tomás Herrera, Inés Vergara | Catálogo, carrito, sus pedidos, aceptar o rechazar reasignaciones |
+| Cliente | Carla Fuentes, Diego Morales, Paula Soto, Tomás Herrera, Inés Vergara | Catálogo, carrito, sus pedidos, cancelar partes no confirmadas, compartir el resumen, aceptar o rechazar reasignaciones |
 | Proveedor | uno por cada proveedor de ejemplo | Confirmar o rechazar sus partes, marcarlas Listas o Realizadas, agregar y pausar ofertas, mantener precios, stock y cupos |
 | Ventas | Beto Díaz | Pedidos, pagos, entregas, reasignar partes rechazadas |
 | Administración | Ana Reyes y Rocío Vidal | Todo lo anterior, más métricas, liquidaciones, ajustes, proveedores, comisiones, historial y respaldo |
@@ -61,7 +61,8 @@ con datos de ejemplo nuevos en la clave nueva, sin borrar los de la anterior.
 ## Qué está simulado y qué no
 
 **Todo es una simulación con datos sintéticos.** No hay backend ni base de datos, no se cobra
-nada, no se envían correos ni mensajes, no hay mapas ni IA, y no se contacta a nadie.
+nada, no se envían correos ni mensajes, no hay mapas ni IA, y no se contacta a nadie. «Compartir por
+WhatsApp» es un enlace común: abre WhatsApp con el texto escrito y lo manda la persona, si quiere.
 
 - Los datos del negocio se guardan **solo en el localStorage de este navegador**, en una
   instantánea versionada (`schemaVersion: 2`, revisión, entidades, eventos y comandos aplicados).
@@ -96,8 +97,8 @@ semilla en [`src/dominio/semilla.ts`](src/dominio/semilla.ts):
 ### Valores de partida (iguales sin importar el día en que se abra)
 
 - 50 pedidos; 2 cancelados (N.º 34 y N.º 46).
-- Partes de pedidos vigentes: **7 Pendientes, 10 Confirmadas, 4 Rechazadas, 2 Listas**, y 87
-  entre Realizadas, Entregadas y Liquidadas.
+- Partes de pedidos vigentes: **6 Pendientes, 10 Confirmadas, 4 Rechazadas, 2 Listas, 1 Cancelada**
+  (el sustrato del N.º 50), y 87 entre Realizadas, Entregadas y Liquidadas.
 - Panel sin filtros: venta total **$4.959.900 CLP**, comisión **$591.702 CLP**, ticket promedio
   **$110.220 CLP**.
 - Quillay: **disponible 2**. El resto de los productos, con el stock del catálogo (lavanda 120,
@@ -270,6 +271,12 @@ Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio �
 - **Pausa.** En cualquier oferta, «Pausar oferta»: sale del catálogo y de las opciones de reasignación, y
   si ya estaba en un carrito no deja confirmar. Los pedidos hechos no cambian. «Reactivar oferta» la
   devuelve.
+- **Cancelar una parte no confirmada.** Como Tomás → Mis pedidos → N.º 49 → en la parte del Técnico de
+  riego, «Cancelar esta parte», escribir el motivo y «Confirmar cancelación»: la parte queda **Cancelada**
+  y el total baja de $159.800 a $74.800 CLP. El N.º 50, de Inés, ya trae una parte cancelada. Las partes
+  Confirmadas no tienen el botón.
+- **Compartir por WhatsApp.** En cualquier pedido de la clienta, «Ver el texto» muestra lo que se va a
+  compartir y «Compartir por WhatsApp» lo abre ya escrito.
 
 ## Decisiones tomadas donde el encargo no lo dice o se contradice
 
@@ -286,8 +293,13 @@ Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio �
   marca Entregada y el pago; Administración liquida.
 - **Estado del pedido** derivado de sus partes (Enviado, En curso, Completo); Cancelado se marca a
   mano y solo si ninguna parte está Entregada, Realizada o Liquidada.
-- **Despacho:** se calcula y se congela al confirmar el pedido. Las partes rechazadas no se cobran
-  mientras no se reasignen.
+- **Parte cancelada:** el encargo pide cancelar partes no confirmadas, pero su lista de estados no tiene
+  uno para eso. Se agregó **Cancelada**. Solo la cancela la clienta del pedido, solo si está Pendiente, y
+  es final. No cuenta como rechazo del proveedor. Si es la última que queda, se cancela el pedido completo.
+- **Despacho:** se calcula y se congela al confirmar el pedido. No cambia aunque después se rechace o se
+  cancele una parte. Las rechazadas no se cobran mientras no se reasignen; las canceladas, nunca.
+- **Resumen para WhatsApp:** lleva estados, proveedores, ofertas y montos, pero no la dirección, el correo
+  ni el RUT.
 - **Servicios:** solo con despacho a una comuna de O'Higgins; el cupo es el de la semana de la
   fecha del servicio.
 - **Reasignación:** la propone Ventas y la decide la clienta. Todas las líneas de la parte pasan a
@@ -309,7 +321,8 @@ Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio �
 - **Montos:** «$45.000 CLP», para que no se lean como dólares ni pesos argentinos.
 - **Pedidos de la semilla y eventos:** solo los 6 comandos del alcance reforzado tienen eventos;
   los pedidos de la semilla se informan como «sin eventos» en la reconstrucción, en vez de
-  mostrarlos como coincidencia.
+  mostrarlos como coincidencia. Si una de sus partes cambia después, se compara el estado y se aclara
+  que el monto viene de los datos de ejemplo.
 
 ## Identidad visual
 
@@ -349,5 +362,5 @@ npm test
 Las pruebas cubren el caso resuelto exacto, despacho, anticipación con reloj fijo, stock y cupo
 semanal, proveedor y comisión congelados, idempotencia, revisión desactualizada, fallo del
 guardado con reintento, migración v1 → v2, copias inválidas, alta y edición de proveedores, RUT,
-alta y pausa de ofertas, filtros del catálogo,
+alta y pausa de ofertas, filtros del catálogo, cancelación de partes, resumen para WhatsApp,
 liquidaciones, ajustes, «Sin datos» y la conciliación de la semilla.

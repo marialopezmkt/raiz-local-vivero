@@ -78,6 +78,8 @@ const RECHAZOS: Record<number, { proveedorId: string; motivo: string }> = {
 const SIN_PAGAR = new Set([12, 30]);
 const CANCELADO_SIN_CONFIRMAR = 33;
 const CANCELADO_CONFIRMADO = 45;
+/** Pedido N.º 50: la clienta cancela una parte que el proveedor todavía no confirmó. */
+const PARTE_CANCELADA = { pedido: 49, proveedorId: "prov-sustratos", motivo: "Conseguí el sustrato con una vecina." };
 
 function mas(instante: Instante, ms: number): Instante {
   return new Date(new Date(instante).getTime() + ms).toISOString();
@@ -183,6 +185,10 @@ export function crearSemilla(ahora: Instante): EstadoV2 {
       if (rechazo && rechazo.proveedorId === p.proveedorId) mover("rechazarParte", p.id, cuando, undefined, { motivo: rechazo.motivo });
       else if (i < 47) mover("confirmarParte", p.id, cuando);
     });
+    if (i === PARTE_CANCELADA.pedido) {
+      const p = partesDe(pedidoId).find((x) => x.proveedorId === PARTE_CANCELADA.proveedorId)!;
+      mover("cancelarParte", p.id, mas(creado, 5 * HORA), `act-${cliente.id}`, { motivo: PARTE_CANCELADA.motivo });
+    }
     if (i >= 47) continue;
 
     // Pedido 18: reasignación aceptada en el pasado (queda en el historial de la parte).

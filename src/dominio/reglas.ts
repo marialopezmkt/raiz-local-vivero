@@ -16,7 +16,7 @@ import type {
   Proveedor,
   VersionOferta,
 } from "./tipos";
-import { ESTADOS_CONSUMIDO, ESTADOS_RESERVADO } from "./transiciones";
+import { ESTADOS_CONSUMIDO, ESTADOS_RESERVADO, ESTADOS_SIN_COBRO } from "./transiciones";
 
 // ---------- Ofertas y comisiones ----------
 
@@ -61,15 +61,15 @@ export function partesDePedido(e: Entidades, pedidoId: string): Parte[] {
   return e.partes.filter((p) => p.pedidoId === pedidoId);
 }
 
-/** Total del pedido = suma de sus partes vigentes (las rechazadas no se cobran) + despacho. */
+/** Total del pedido = suma de sus partes vigentes (las rechazadas y las canceladas no se cobran) + despacho. */
 export function totalPedido(pedido: Pedido, partes: Parte[]): { partes: number; despacho: number; total: number } {
-  const suma = partes.filter((p) => p.estado !== "Rechazada").reduce((s, p) => s + totalesDe(p.lineas).bruto, 0);
+  const suma = partes.filter((p) => !ESTADOS_SIN_COBRO.includes(p.estado)).reduce((s, p) => s + totalesDe(p.lineas).bruto, 0);
   return { partes: suma, despacho: pedido.costoDespacho, total: suma + pedido.costoDespacho };
 }
 
 export function estadoPedido(pedido: Pedido, partes: Parte[]): EstadoPedido {
   if (pedido.cancelacion) return "Cancelado";
-  const vigentes = partes.filter((p) => p.estado !== "Rechazada");
+  const vigentes = partes.filter((p) => !ESTADOS_SIN_COBRO.includes(p.estado));
   if (vigentes.length > 0 && vigentes.every((p) => p.estado === "Pendiente")) return "Enviado";
   const abiertas = partes.some((p) => p.estado === "Pendiente" || p.estado === "Confirmada" || p.estado === "Lista");
   const cerradas = partes.some((p) => ESTADOS_CONSUMIDO.includes(p.estado));

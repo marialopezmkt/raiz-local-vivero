@@ -14,6 +14,7 @@ export const NOMBRE_COMANDO: Record<TipoComando, string> = {
   marcarEntregada: "Marcar entregada",
   marcarPagado: "Marcar pagado",
   cancelarPedido: "Cancelar pedido",
+  cancelarParte: "Cancelar parte",
   proponerReasignacion: "Proponer reasignación",
   proponerAjuste: "Proponer ajuste",
   decidirPropuesta: "Decidir propuesta",

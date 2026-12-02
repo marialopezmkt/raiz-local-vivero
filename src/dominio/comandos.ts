@@ -356,6 +356,7 @@ function moverParte(e: Entidades, cmd: Comando, actor: Actor, hacia: EstadoParte
   if (!t.roles.includes(actor.rol)) return rechazo("permiso", `Tu rol no puede pasar una parte a ${hacia}.`);
   if (actor.rol === "proveedor" && actor.proveedorId !== parte.proveedorId)
     return rechazo("permiso", "Esta parte es de otro proveedor.");
+  if (actor.rol === "cliente" && actor.clienteId !== pedido.clienteId) return rechazo("permiso", "Esta parte es de un pedido de otra clienta.");
   const tipo = tipoParte(parte);
   if (t.soloPara && t.soloPara !== tipo)
     return rechazo(
@@ -377,6 +378,13 @@ function moverParte(e: Entidades, cmd: Comando, actor: Actor, hacia: EstadoParte
     parte.rechazadaEn = cmd.instante;
     parte.motivoRechazo = motivo;
     efecto = anterior === "Confirmada" ? efectoRecursos(parte.lineas, "Devuelve") : "No había reservado stock ni cupo.";
+  } else if (hacia === "Cancelada") {
+    if (!e.partes.some((p) => p.pedidoId === pedido.id && p.id !== parte.id && p.estado !== "Cancelada"))
+      return rechazo("transicion-invalida", "Es la única parte que queda en el pedido: para cancelarla, cancelá el pedido completo.");
+    motivo = texto(cmd.datos.motivo);
+    if (!motivo) return rechazo("datos-invalidos", "Contanos por qué cancelás la parte.");
+    parte.motivoCancelacion = motivo;
+    efecto = `Se descuentan ${formatearCLP(totalesDe(parte.lineas).bruto)} del total del pedido. No había reservado stock ni cupo.`;
   } else if (hacia === "Lista") {
     efecto = "Lista para retirar o despachar.";
   } else if (hacia === "Realizada") {
@@ -397,6 +405,7 @@ function moverParte(e: Entidades, cmd: Comando, actor: Actor, hacia: EstadoParte
 
 const confirmarParte: Manejador = (e, cmd, a) => moverParte(e, cmd, a, "Confirmada");
 const rechazarParte: Manejador = (e, cmd, a) => moverParte(e, cmd, a, "Rechazada");
+const cancelarParte: Manejador = (e, cmd, a) => moverParte(e, cmd, a, "Cancelada");
 const marcarLista: Manejador = (e, cmd, a) => moverParte(e, cmd, a, "Lista");
 const marcarRealizada: Manejador = (e, cmd, a) => moverParte(e, cmd, a, "Realizada");
 const marcarEntregada: Manejador = (e, cmd, a) => moverParte(e, cmd, a, "Entregada");
@@ -976,6 +985,7 @@ const MANEJADORES: Record<Comando["tipo"], Manejador> = {
   marcarEntregada,
   marcarPagado,
   cancelarPedido,
+  cancelarParte,
   proponerReasignacion,
   proponerAjuste,
   decidirPropuesta,

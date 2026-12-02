@@ -4,6 +4,7 @@ import { NOMBRE_REGION, SEDES } from "@/dominio/catalogo";
 import { formatearPct } from "@/dominio/dinero";
 import { estadoPedido, partesDePedido, subtotalLinea, totalesDe, totalPedido } from "@/dominio/reglas";
 import { formatearFecha, formatearInstante } from "@/dominio/reloj";
+import { ESTADOS_SIN_COBRO } from "@/dominio/transiciones";
 import type { CambiosReasignacion, Entidades, Parte, Pedido, Propuesta } from "@/dominio/tipos";
 import { nombreActor, nombreCliente, nombreProveedor } from "@/estado/consultas";
 import { ChipPago, ChipParte, ChipPedido, ChipPropuesta, Ficha, FilaMonto, FRASE_PARTE, Monto } from "./ui";
@@ -63,12 +64,13 @@ export function TotalesPedido({ e, pedido }: { e: Entidades; pedido: Pedido }) {
   const partes = partesDePedido(e, pedido.id);
   const t = totalPedido(pedido, partes);
   const rechazadas = partes.filter((p) => p.estado === "Rechazada");
+  const canceladas = partes.filter((p) => p.estado === "Cancelada");
   return (
     <Ficha>
       <h2 className="mb-2 text-lg font-semibold">Total del pedido</h2>
       <div className="flex flex-col gap-1">
         {partes
-          .filter((p) => p.estado !== "Rechazada")
+          .filter((p) => !ESTADOS_SIN_COBRO.includes(p.estado))
           .map((p) => (
             <FilaMonto key={p.id} etiqueta={`Parte ${p.id.split("-").at(-1)}: ${nombreProveedor(e, p.proveedorId)}`} valor={<Monto valor={totalesDe(p.lineas).bruto} />} />
           ))}
@@ -79,6 +81,11 @@ export function TotalesPedido({ e, pedido }: { e: Entidades; pedido: Pedido }) {
       {rechazadas.length > 0 && (
         <p className="mt-2 text-xs text-piedra">
           {rechazadas.length === 1 ? "La parte rechazada no se cobra" : "Las partes rechazadas no se cobran"} mientras no se reasigne.
+        </p>
+      )}
+      {canceladas.length > 0 && (
+        <p className="mt-2 text-xs text-piedra">
+          {canceladas.length === 1 ? "La parte cancelada no se cobra" : "Las partes canceladas no se cobran"}. El despacho no cambia: es el que se calculó al enviar el pedido.
         </p>
       )}
     </Ficha>
@@ -214,6 +221,13 @@ export function TarjetaParte({
         <p className="mt-2 rounded-md bg-terracota/10 p-2 text-sm">
           <span className="font-semibold text-ladrillo">Motivo del rechazo: </span>
           {parte.motivoRechazo ?? "Sin motivo registrado."}
+        </p>
+      )}
+
+      {parte.estado === "Cancelada" && (
+        <p className="mt-2 rounded-md bg-arena p-2 text-sm">
+          <span className="font-semibold">Motivo de la cancelación: </span>
+          {parte.motivoCancelacion}
         </p>
       )}
 
