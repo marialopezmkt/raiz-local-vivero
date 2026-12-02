@@ -14,12 +14,12 @@ import type {
 export const INICIO_CATALOGO = "2026-05-01T12:00:00.000Z";
 
 export const PROVEEDORES: Proveedor[] = [
-  { id: "prov-vivero", nombre: "Vivero propio", esPropio: true, email: "vivero@example.com", rut: "76.111.222-8" },
-  { id: "prov-nativas", nombre: "Productor de nativas del secano", esPropio: false, email: "nativas@example.com", rut: "77.222.333-1" },
-  { id: "prov-suculentas", nombre: "Productor de suculentas y gramíneas", esPropio: false, email: "suculentas@example.com", rut: "76.333.444-9" },
-  { id: "prov-riego", nombre: "Técnico de riego", esPropio: false, email: "riego@example.com", rut: "77.444.555-2" },
-  { id: "prov-cercos", nombre: "Cuadrilla de cercos y caminos", esPropio: false, email: "cercos@example.com", rut: "76.555.666-K" },
-  { id: "prov-sustratos", nombre: "Distribuidor de sustratos", esPropio: false, email: "sustratos@example.com", rut: "77.666.777-3" },
+  { id: "prov-vivero", nombre: "Vivero propio", esPropio: true, email: "vivero@example.com", rut: "76.111.222-8", rubro: "planta", comuna: "Pichilemu", revision: 1 },
+  { id: "prov-nativas", nombre: "Productor de nativas del secano", esPropio: false, email: "nativas@example.com", rut: "77.222.333-1", rubro: "planta", comuna: "Marchigüe", revision: 1 },
+  { id: "prov-suculentas", nombre: "Productor de suculentas y gramíneas", esPropio: false, email: "suculentas@example.com", rut: "76.333.444-9", rubro: "planta", comuna: "Paredones", revision: 1 },
+  { id: "prov-riego", nombre: "Técnico de riego", esPropio: false, email: "riego@example.com", rut: "77.444.555-2", rubro: "servicio", comuna: "Santa Cruz", revision: 1 },
+  { id: "prov-cercos", nombre: "Cuadrilla de cercos y caminos", esPropio: false, email: "cercos@example.com", rut: "76.555.666-K", rubro: "servicio", comuna: "Litueche", revision: 1 },
+  { id: "prov-sustratos", nombre: "Distribuidor de sustratos", esPropio: false, email: "sustratos@example.com", rut: "77.666.777-3", rubro: "insumo", comuna: "Rancagua", revision: 1 },
 ];
 
 /** Stock inicial de cada producto del encargo. Se carga como primer ingreso de stock. */

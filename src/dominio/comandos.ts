@@ -9,6 +9,7 @@
 import { COMUNAS_REGION, NOMBRE_CATEGORIA, SEDES } from "./catalogo";
 import { esEnteroPositivo, formatearCLP, formatearPct } from "./dinero";
 import { partesLiquidables, revisionLiquidacion, sumarLineas } from "./liquidacion";
+import { problemasProveedor, type DatosProveedor } from "./proveedor";
 import { esFechaValida, esPeriodoValido, formatearFecha, nombrePeriodo } from "./reloj";
 import {
   comisionBpsPara,
@@ -746,6 +747,80 @@ const cambiarComision: Manejador = (e, cmd, actor) => {
   };
 };
 
+// ---------- Proveedores ----------
+
+const leerProveedor = (d: Record<string, unknown>): DatosProveedor => ({
+  nombre: texto(d.nombre),
+  rut: texto(d.rut),
+  rubro: d.rubro as Categoria,
+  email: texto(d.email),
+  comuna: texto(d.comuna),
+});
+
+const crearProveedor: Manejador = (e, cmd, actor) => {
+  if (actor.rol !== "admin") return rechazo("permiso", "Los proveedores los agrega Administración.");
+  const d = leerProveedor(cmd.datos);
+  const problemas = problemasProveedor(d, e.proveedores);
+  if (problemas.length) return rechazo("datos-invalidos", problemas.join(" "));
+  const id = `prov-${siguiente(e.proveedores.map((p) => p.id), "prov-")}`;
+  e.proveedores.push({ id, esPropio: false, ...d, revision: 1 });
+  // Su persona de prueba, para poder entrar con ese proveedor desde el inicio.
+  e.actores.push({ id: `act-${id}`, nombre: d.nombre, rol: "proveedor", proveedorId: id });
+  return {
+    entidades: e,
+    eventos: [
+      {
+        entidad: { entidad: "proveedor", id },
+        tipo: "ProveedorCreado",
+        estadoAnterior: null,
+        estadoNuevo: null,
+        efecto: `${d.nombre}, RUT ${d.rut}, ${NOMBRE_CATEGORIA[d.rubro]}, ${d.comuna}.`,
+        motivo: null,
+      },
+    ],
+    creados: [id],
+  };
+};
+
+const editarProveedor: Manejador = (e, cmd, actor) => {
+  if (actor.rol !== "admin") return rechazo("permiso", "Los proveedores los edita Administración.");
+  const proveedor = e.proveedores.find((p) => p.id === cmd.entidad.id);
+  if (cmd.entidad.entidad !== "proveedor" || !proveedor) return rechazo("no-encontrado", "No existe ese proveedor.");
+  const rev = chequearRevision(proveedor.nombre, proveedor.revision, cmd);
+  if (rev) return rev;
+  const d = leerProveedor(cmd.datos);
+  const problemas = problemasProveedor(d, e.proveedores.filter((p) => p !== proveedor));
+  if (problemas.length) return rechazo("datos-invalidos", problemas.join(" "));
+  const describir = (x: DatosProveedor) => [
+    `Nombre: ${x.nombre}`,
+    `RUT: ${x.rut}`,
+    `Rubro: ${NOMBRE_CATEGORIA[x.rubro]}`,
+    `Correo: ${x.email}`,
+    `Comuna: ${x.comuna}`,
+  ];
+  const antes = describir(proveedor);
+  const despues = describir(d);
+  const cambio = (_: string, i: number) => antes[i] !== despues[i];
+  if (!despues.some(cambio)) return rechazo("datos-invalidos", "No cambiaste ningún dato.");
+  Object.assign(proveedor, d);
+  proveedor.revision += 1;
+  for (const a of e.actores) if (a.proveedorId === proveedor.id) a.nombre = d.nombre;
+  return {
+    entidades: e,
+    eventos: [
+      {
+        entidad: { entidad: "proveedor", id: proveedor.id },
+        tipo: "ProveedorEditado",
+        estadoAnterior: antes.filter(cambio).join(" · "),
+        estadoNuevo: despues.filter(cambio).join(" · "),
+        efecto: `${d.nombre}: datos actualizados. Los precios y comisiones ya aceptados no cambian.`,
+        motivo: null,
+      },
+    ],
+    creados: [],
+  };
+};
+
 // ---------- Liquidaciones ----------
 
 const confirmarLiquidacion: Manejador = (e, cmd, actor) => {
@@ -818,6 +893,8 @@ const MANEJADORES: Record<Comando["tipo"], Manejador> = {
   ingresarStock,
   cambiarCupoSemanal,
   cambiarComision,
+  crearProveedor,
+  editarProveedor,
   confirmarLiquidacion,
 };
 

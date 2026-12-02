@@ -17,7 +17,7 @@ Archivo: [`tipos.ts`](src/dominio/tipos.ts).
 
 | Entidad | Qué es | Se relaciona con |
 |---|---|---|
-| **Proveedor** | El vivero propio o un asociado. Tiene nombre, correo y RUT | Tiene muchas ofertas, partes y liquidaciones |
+| **Proveedor** | El vivero propio o un asociado. Tiene nombre, RUT (único entre proveedores), rubro, correo y comuna | Tiene muchas ofertas, partes y liquidaciones |
 | **Cliente** | Quien compra. Tiene nombre, correo y RUT | Tiene muchos pedidos |
 | **Actor** | Persona de prueba que hace las operaciones, con un rol (cliente, proveedor, ventas o administración) | El de rol cliente representa a un cliente; el de rol proveedor, a un proveedor |
 | **Oferta** | Producto o servicio con categoría, unidad, plazo y, si es servicio, cupo semanal | Es de un proveedor. Tiene una o más **versiones de precio**; la última es la vigente |
@@ -34,7 +34,8 @@ Archivo: [`tipos.ts`](src/dominio/tipos.ts).
 
 **Tres clases de dato que no se mezclan:**
 
-- **Editable:** lo cambia un comando (precio vigente, cupo, porcentaje de comisión, estado de una parte).
+- **Editable:** lo cambia un comando (precio vigente, cupo, porcentaje de comisión, datos de un proveedor,
+  estado de una parte).
 - **Derivado:** se calcula cada vez y no se guarda (stock disponible, cupo de la semana, estado del
   pedido, totales, métricas). No hay contadores que puedan separarse de sus registros.
 - **Histórico:** se fija una vez y no se reescribe (precio, proveedor y comisión de cada línea,
@@ -124,7 +125,8 @@ Archivos: [`reglas.ts`](src/dominio/reglas.ts), [`liquidacion.ts`](src/dominio/l
 | Total del pedido | suma del bruto de las partes **no rechazadas** + despacho |
 
 **Comisión vigente por categoría:** plantas 18%, insumos y sustratos 12%, servicios de instalación
-15%. Lo propio del vivero lleva 0% y no se liquida.
+15%. Lo propio del vivero lleva 0% y no se liquida. La categoría es la de la **oferta**: el rubro del
+proveedor es su categoría principal y no cambia la comisión de una línea.
 
 **Despacho:** se calcula con el subtotal de todas las partes al confirmar el pedido y queda fijo.
 Retiro en sede, gratis. Desde $100.000 CLP inclusive, gratis. Si no: O'Higgins $8.000, Región
@@ -200,7 +202,7 @@ copia se descarta: no cambian el stock, los estados, la revisión ni el historia
 | `no-encontrado` | El registro o la oferta no existe |
 | `revision-desactualizada` | El registro cambió desde que la persona lo vio, o cambió la lista de partes a liquidar |
 | `transicion-invalida` | El cambio de estado no está permitido, el pedido está cancelado o la propuesta ya se decidió |
-| `datos-invalidos` | Falta un motivo o un dato, la cantidad o el monto no sirve, o el reemplazo no es de la misma categoría o es del proveedor que rechazó |
+| `datos-invalidos` | Falta un motivo o un dato, la cantidad o el monto no sirve, el RUT o el correo de un proveedor no es válido o su RUT ya es de otro, o el reemplazo no es de la misma categoría o es del proveedor que rechazó |
 | `sin-stock` / `sin-cupo` | No alcanza para **todas** las líneas. No hay confirmaciones parciales |
 | `anticipacion` | El servicio se pide con menos de 5 días |
 | `comuna-fuera-de-region` | La comuna no es una de las habilitadas en O'Higgins, o se pide un servicio sin despacho a una de ellas |
@@ -221,7 +223,7 @@ aparece en Historial es la de los datos de ejemplo, que el encargo pide mostrar.
 | Falla el guardado | `guardado-fallido`: no cambia nada y se puede reintentar |
 
 **Copias de respaldo.** Se aplica el mismo criterio. Una copia cortada, de formato desconocido, con ids
-repetidos, referencias que no existen o RUT inválidos se rechaza entera. Una copia v1 válida se migra
+repetidos, referencias que no existen, o RUT inválidos o repetidos entre proveedores se rechaza entera. Una copia v1 válida se migra
 a v2 (revisión 1, sin eventos ni comandos) conservando ids y cantidades.
 
 ## 6. Proveedor y comisión congelados

@@ -20,6 +20,7 @@ describe("RUT: formato y dígito verificador", () => {
     ["sin guion", "15.234.5674"],
     ["k minúscula", "76.555.666-k"],
     ["con espacios", " 15.234.567-4"],
+    ["con cero adelante", "01.234.567-4"],
     ["vacío", ""],
     ["ausente", undefined],
   ])("rechaza un RUT %s", (_n, rut) => {

@@ -118,7 +118,7 @@ en [`src/dominio/rut.ts`](src/dominio/rut.ts) y controla dos cosas:
 
 1. **Formato:** uno o dos dígitos, punto, tres dígitos, punto, tres dígitos, guion y dígito
    verificador: `12.345.678-5`. El verificador es un número o una `K` mayúscula. Sin puntos, sin guion,
-   con espacios o con `k` minúscula no se acepta.
+   con `k` minúscula o con un cero adelante no se acepta.
 2. **Dígito verificador (módulo 11):** de derecha a izquierda, cada cifra se multiplica por 2, 3, 4, 5,
    6, 7 y se vuelve a empezar por 2. Se suman los resultados y se calcula 11 − (suma mod 11). Si da 11,
    el dígito es `0`; si da 10, es `K`; si no, es ese número.
@@ -126,16 +126,30 @@ en [`src/dominio/rut.ts`](src/dominio/rut.ts) y controla dos cosas:
 Ejemplo con `15.234.567-4`: 7×2 + 6×3 + 5×4 + 4×5 + 3×6 + 2×7 + 5×2 + 1×3 = 117. 117 mod 11 = 7, y
 11 − 7 = **4**. Coincide, así que es válido.
 
-**Cuándo se valida:** al abrir los datos guardados y al restaurar una copia. Si un solo RUT no es
-válido, la copia se rechaza entera y los datos actuales no cambian. La app no tiene formularios para
-cargar proveedores ni clientes (no están en el alcance), así que esos son los únicos lugares por donde
-puede entrar un RUT.
+**Cuándo se valida:**
 
-**Cómo comprobarlo:** entrar como Ana → Respaldo → «Descargar respaldo (JSON)». Abrir el archivo con un
+- **Al agregar o editar un proveedor** (Administración → Proveedores). Además, el RUT no puede ser el de
+  otro proveedor. Si algo no sirve, no se guarda nada y el formulario queda como estaba.
+- **Al abrir los datos guardados y al restaurar una copia**, para proveedores y clientes. Si un solo RUT
+  no es válido, o dos proveedores tienen el mismo, la copia se rechaza entera y los datos actuales no
+  cambian. Los clientes son datos de ejemplo y no tienen formulario, así que su RUT se controla acá.
+
+**Cómo comprobarlo en el formulario:** entrar como Ana → Proveedores → «Agregar proveedor» y completar
+nombre, rubro, correo y comuna. Con cada RUT:
+
+| RUT | Qué responde |
+|---|---|
+| `15234567-4` | «El RUT tiene que tener el formato 12.345.678-5…» |
+| `15.234.567-5` | «El dígito verificador del RUT 15.234.567-5 no corresponde a ese número.» |
+| `77.444.555-2` | «El RUT 77.444.555-2 ya es de Técnico de riego.» |
+| `11.111.111-1` | Se guarda. El proveedor aparece en la lista y en el selector del inicio |
+
+**Cómo comprobarlo en una copia:** entrar como Ana → Respaldo → «Descargar respaldo (JSON)». Abrir el archivo con un
 editor de texto, cambiar `15.234.567-4` por `15.234.567-5` y guardarlo. En «Restaurar una copia», elegir
 ese archivo: aparece «Esta copia no se puede restaurar. No se cambió nada» y el motivo, «El cliente
 cli-carla tiene un RUT inválido: «15.234.567-5»». Las pruebas están en
-[`src/test/rut.test.ts`](src/test/rut.test.ts) y
+[`src/test/rut.test.ts`](src/test/rut.test.ts),
+[`src/test/proveedores.test.ts`](src/test/proveedores.test.ts) y
 [`src/test/persistencia.test.ts`](src/test/persistencia.test.ts).
 
 ## Cómo reiniciar los datos de ejemplo
@@ -269,6 +283,9 @@ Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio �
   las mismas cantidades.
 - **Comisión:** se redondea al peso por línea; se congela en cada línea al confirmar el pedido.
   Kit de riego = insumos (12%).
+- **Rubro y comisión del proveedor:** el rubro es una de las tres categorías y la ficha muestra su
+  comisión, que se cambia en Comisiones. Cada línea usa la de la categoría de su oferta: el técnico de
+  riego es de servicios (15%), pero su kit paga 12%.
 - **Venta (métricas y listados):** partes Confirmadas o posteriores de pedidos no cancelados, sin
   despacho, por mes de creación del pedido.
 - **Montos:** «$45.000 CLP», para que no se lean como dólares ni pesos argentinos.
@@ -313,5 +330,5 @@ npm test
 
 Las pruebas cubren el caso resuelto exacto, despacho, anticipación con reloj fijo, stock y cupo
 semanal, proveedor y comisión congelados, idempotencia, revisión desactualizada, fallo del
-guardado con reintento, migración v1 → v2, copias inválidas, formato y dígito verificador del RUT,
+guardado con reintento, migración v1 → v2, copias inválidas, alta y edición de proveedores, RUT,
 liquidaciones, ajustes, «Sin datos» y la conciliación de la semilla.

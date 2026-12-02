@@ -128,6 +128,7 @@ describe("criterio 13: migración v1 → v2 y copias inválidas", () => {
     ["con ids duplicados", JSON.stringify({ ...semilla, entidades: { ...semilla.entidades, pedidos: [...semilla.entidades.pedidos, semilla.entidades.pedidos[0]] } }), "duplicado"],
     ["con el RUT de un proveedor inválido", JSON.stringify(conRut("proveedores", "76.111.222-9")), "El proveedor prov-vivero tiene un RUT inválido: «76.111.222-9»."],
     ["con el RUT de un cliente inválido", JSON.stringify(conRut("clientes", "15234567-4")), "El cliente cli-carla tiene un RUT inválido: «15234567-4»."],
+    ["con dos proveedores con el mismo RUT", JSON.stringify(conRut("proveedores", "77.222.333-1")), "El RUT 77.222.333-1 ya es de Vivero propio."],
     ["de formato desconocido", JSON.stringify({ ...semilla, schemaVersion: 7 }), "Formato desconocido"],
   ])("una copia %s se rechaza entera y no toca el estado", (_n, contenido, pista) => {
     const a = crearAdaptadorMemoria({ [CLAVE_APP]: texto });
@@ -136,6 +137,17 @@ describe("criterio 13: migración v1 → v2 y copias inválidas", () => {
     if (!r.ok) expect(r.problemas.join(" ")).toContain(pista);
     expect(a.datos.get(CLAVE_APP)).toBe(texto);
     expect(a.escrituras).toBe(0);
+  });
+
+  it.each([1, 2])("una copia v%i de antes de tener rubro, comuna y revisión se completa sin tocar el resto", (schemaVersion) => {
+    const vieja = structuredClone({ ...semilla, schemaVersion });
+    for (const p of vieja.entidades.proveedores as unknown as Record<string, unknown>[]) {
+      delete p.rubro;
+      delete p.comuna;
+      delete p.revision;
+    }
+    const r = interpretar(JSON.stringify(vieja));
+    expect(r.ok && r.estado.entidades).toEqual(semilla.entidades);
   });
 
   it("restaurar una copia válida solo escribe la clave de esta app", () => {

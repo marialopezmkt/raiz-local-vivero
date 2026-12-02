@@ -8,9 +8,15 @@ export function digitoVerificador(numero: string): string {
   return resto === 11 ? "0" : resto === 10 ? "K" : String(resto);
 }
 
-/** Con puntos, guion y K mayúscula, y con el dígito verificador que corresponde. */
-export function rutValido(rut: unknown): rut is string {
-  if (typeof rut !== "string" || !/^\d{1,2}\.\d{3}\.\d{3}-[\dK]$/.test(rut)) return false;
+/**
+ * Por qué no sirve un RUT, o null si es válido. No se acepta un cero adelante: sería otra
+ * forma de escribir el mismo RUT y dejaría pasar un repetido.
+ */
+export function problemaRut(rut: unknown): string | null {
+  if (typeof rut !== "string" || !/^[1-9]\d?\.\d{3}\.\d{3}-[\dK]$/.test(rut))
+    return "El RUT tiene que tener el formato 12.345.678-5, con puntos y guion (si termina en K, mayúscula).";
   const [numero, digito] = rut.replaceAll(".", "").split("-");
-  return digitoVerificador(numero) === digito;
+  return digitoVerificador(numero) === digito ? null : `El dígito verificador del RUT ${rut} no corresponde a ese número.`;
 }
+
+export const rutValido = (rut: unknown): rut is string => problemaRut(rut) === null;

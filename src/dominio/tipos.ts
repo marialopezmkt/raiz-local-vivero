@@ -44,6 +44,11 @@ export interface Proveedor {
   esPropio: boolean;
   email: string;
   rut: string;
+  /** Categoría principal. La comisión de cada línea sale de la categoría de su oferta, no de acá. */
+  rubro: Categoria;
+  comuna: string;
+  /** Sube con cada edición de estos datos. */
+  revision: number;
 }
 
 export interface VersionOferta {
@@ -278,6 +283,8 @@ export type TipoComando =
   | "ingresarStock"
   | "cambiarCupoSemanal"
   | "cambiarComision"
+  | "crearProveedor"
+  | "editarProveedor"
   | "confirmarLiquidacion";
 
 export type EntidadRef = {

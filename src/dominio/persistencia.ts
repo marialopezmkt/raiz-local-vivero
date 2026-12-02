@@ -11,8 +11,9 @@
 //    la semilla sola. Restaurar solo toca la clave de esta app.
 //  - No hay exclusión entre computadoras: es una demo de un solo navegador.
 import { aplicarComando, type Aplicacion } from "./comandos";
+import { completarProveedores, problemasProveedor } from "./proveedor";
 import { rutValido } from "./rut";
-import type { Comando, Entidades, EstadoV1, EstadoV2 } from "./tipos";
+import type { Comando, Entidades, EstadoV1, EstadoV2, Proveedor } from "./tipos";
 
 /**
  * Clave de localStorage de la app. Cambiarla (por ejemplo a "raiz-local-vivero-2")
@@ -151,6 +152,11 @@ export function problemasEntidades(entidades: unknown): string[] {
     if (a.clienteId !== undefined) ref(clientes, a.clienteId, `El actor ${a.id}`);
   }
   for (const x of e.proveedores) if (!rutValido(x.rut)) p.push(`El proveedor ${x.id} tiene un RUT inválido: «${String(x.rut)}».`);
+  e.proveedores.forEach((x, i) => {
+    if (!rutValido(x.rut)) return;
+    if (!esEntero(x.revision)) p.push(`El proveedor ${x.id} no tiene revisión.`);
+    for (const problema of problemasProveedor(x, e.proveedores.slice(0, i))) p.push(`El proveedor ${x.id}: ${problema}`);
+  });
   for (const x of e.clientes) if (!rutValido(x.rut)) p.push(`El cliente ${x.id} tiene un RUT inválido: «${String(x.rut)}».`);
   for (const o of e.ofertas) {
     ref(proveedores, o.proveedorId, `La oferta ${o.id}`);
@@ -254,6 +260,8 @@ export function interpretar(texto: string): Interpretacion {
   } catch {
     return { ok: false, problemas: ["El contenido está truncado o no es JSON válido."] };
   }
+  if (esObjeto(dato) && esObjeto(dato.entidades) && Array.isArray(dato.entidades.proveedores))
+    dato.entidades.proveedores = completarProveedores(dato.entidades.proveedores as Proveedor[]);
   if (esObjeto(dato) && dato.schemaVersion === 1) {
     const previos = problemasEntidades(dato.entidades);
     if (previos.length) return { ok: false, problemas: previos };
