@@ -6,11 +6,12 @@
 //  - Primero se guarda y recién después se muestra el éxito. Si escribir falla, el
 //    estado anterior, el borrador y el id de la operación quedan como estaban para
 //    reintentar (el reintento con el mismo id tiene un solo efecto).
-//  - Una copia desconocida, truncada, con ids duplicados o referencias inexistentes
-//    se rechaza entera: no hay restauración parcial ni se vuelve a cargar la semilla
-//    sola. Restaurar solo toca la clave de esta app.
+//  - Una copia desconocida, truncada, con ids duplicados, referencias inexistentes o
+//    RUT inválidos se rechaza entera: no hay restauración parcial ni se vuelve a cargar
+//    la semilla sola. Restaurar solo toca la clave de esta app.
 //  - No hay exclusión entre computadoras: es una demo de un solo navegador.
 import { aplicarComando, type Aplicacion } from "./comandos";
+import { rutValido } from "./rut";
 import type { Comando, Entidades, EstadoV1, EstadoV2 } from "./tipos";
 
 /**
@@ -106,7 +107,7 @@ const COLECCIONES: (keyof Omit<Entidades, "configuracion">)[] = [
 const esObjeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const esEntero = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
 
-/** Revisa forma, ids únicos y referencias de las entidades. Devuelve la lista de problemas (vacía = válida). */
+/** Revisa forma, ids únicos, referencias y RUT de las entidades. Devuelve la lista de problemas (vacía = válida). */
 export function problemasEntidades(entidades: unknown): string[] {
   if (!esObjeto(entidades)) return ["Faltan las entidades."];
   const p: string[] = [];
@@ -149,6 +150,8 @@ export function problemasEntidades(entidades: unknown): string[] {
     if (a.proveedorId !== undefined) ref(proveedores, a.proveedorId, `El actor ${a.id}`);
     if (a.clienteId !== undefined) ref(clientes, a.clienteId, `El actor ${a.id}`);
   }
+  for (const x of e.proveedores) if (!rutValido(x.rut)) p.push(`El proveedor ${x.id} tiene un RUT inválido: «${String(x.rut)}».`);
+  for (const x of e.clientes) if (!rutValido(x.rut)) p.push(`El cliente ${x.id} tiene un RUT inválido: «${String(x.rut)}».`);
   for (const o of e.ofertas) {
     ref(proveedores, o.proveedorId, `La oferta ${o.id}`);
     if (!Array.isArray(o.versiones) || o.versiones.length === 0 || !o.versiones.every((v) => esEntero(v.precio) && v.precio > 0))

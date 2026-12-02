@@ -10,6 +10,10 @@ con la comisión ya descontada y mira las métricas.
 
 **Repositorio:** https://github.com/marialopezmkt/raiz-local-vivero
 
+**Especificación del dominio:** [`ESPECIFICACION-DOMINIO.md`](ESPECIFICACION-DOMINIO.md) reúne
+entidades, relaciones, estados, unidades, reglas de cálculo, por qué una operación se acepta o falla
+y «proveedor y comisión congelados».
+
 ## Cómo arrancarlo en tu computadora
 
 Hace falta [Node.js](https://nodejs.org/) 20 o superior.
@@ -106,6 +110,33 @@ semilla en [`src/dominio/semilla.ts`](src/dominio/semilla.ts):
   meses que liquida cada una dependen del día en que se abra la app (son meses anteriores).
 - Pedido N.º 49 (Tomás Herrera): tiene 2 quillayes **pendientes** de confirmar.
 - Pedido N.º 41 (Carla Fuentes): su instalación de riego está **Confirmada** a $85.000 CLP.
+
+## Validación del RUT
+
+Cada proveedor y cada cliente tiene un RUT. Los de ejemplo son inventados, pero válidos. La regla está
+en [`src/dominio/rut.ts`](src/dominio/rut.ts) y controla dos cosas:
+
+1. **Formato:** uno o dos dígitos, punto, tres dígitos, punto, tres dígitos, guion y dígito
+   verificador: `12.345.678-5`. El verificador es un número o una `K` mayúscula. Sin puntos, sin guion,
+   con espacios o con `k` minúscula no se acepta.
+2. **Dígito verificador (módulo 11):** de derecha a izquierda, cada cifra se multiplica por 2, 3, 4, 5,
+   6, 7 y se vuelve a empezar por 2. Se suman los resultados y se calcula 11 − (suma mod 11). Si da 11,
+   el dígito es `0`; si da 10, es `K`; si no, es ese número.
+
+Ejemplo con `15.234.567-4`: 7×2 + 6×3 + 5×4 + 4×5 + 3×6 + 2×7 + 5×2 + 1×3 = 117. 117 mod 11 = 7, y
+11 − 7 = **4**. Coincide, así que es válido.
+
+**Cuándo se valida:** al abrir los datos guardados y al restaurar una copia. Si un solo RUT no es
+válido, la copia se rechaza entera y los datos actuales no cambian. La app no tiene formularios para
+cargar proveedores ni clientes (no están en el alcance), así que esos son los únicos lugares por donde
+puede entrar un RUT.
+
+**Cómo comprobarlo:** entrar como Ana → Respaldo → «Descargar respaldo (JSON)». Abrir el archivo con un
+editor de texto, cambiar `15.234.567-4` por `15.234.567-5` y guardarlo. En «Restaurar una copia», elegir
+ese archivo: aparece «Esta copia no se puede restaurar. No se cambió nada» y el motivo, «El cliente
+cli-carla tiene un RUT inválido: «15.234.567-5»». Las pruebas están en
+[`src/test/rut.test.ts`](src/test/rut.test.ts) y
+[`src/test/persistencia.test.ts`](src/test/persistencia.test.ts).
 
 ## Cómo reiniciar los datos de ejemplo
 
@@ -282,5 +313,5 @@ npm test
 
 Las pruebas cubren el caso resuelto exacto, despacho, anticipación con reloj fijo, stock y cupo
 semanal, proveedor y comisión congelados, idempotencia, revisión desactualizada, fallo del
-guardado con reintento, migración v1 → v2, copias inválidas, liquidaciones, ajustes, «Sin datos»
-y la conciliación de la semilla.
+guardado con reintento, migración v1 → v2, copias inválidas, formato y dígito verificador del RUT,
+liquidaciones, ajustes, «Sin datos» y la conciliación de la semilla.

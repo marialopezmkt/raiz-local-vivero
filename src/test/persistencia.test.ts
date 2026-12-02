@@ -115,12 +115,19 @@ describe("criterio 13: migración v1 → v2 y copias inválidas", () => {
     copia.entidades.partes[0].pedidoId = "ped-999";
     return copia;
   };
+  const conRut = (lista: "proveedores" | "clientes", rut: string): EstadoV2 => {
+    const copia = structuredClone(semilla);
+    copia.entidades[lista][0].rut = rut;
+    return copia;
+  };
 
   it.each([
     ["truncada", texto.slice(0, texto.length - 40), "truncado"],
     ["con referencia inexistente", JSON.stringify(conPedidoInexistente()), "ped-999"],
     ["v1 con referencia inexistente", JSON.stringify({ schemaVersion: 1, entidades: conPedidoInexistente().entidades }), "ped-999"],
     ["con ids duplicados", JSON.stringify({ ...semilla, entidades: { ...semilla.entidades, pedidos: [...semilla.entidades.pedidos, semilla.entidades.pedidos[0]] } }), "duplicado"],
+    ["con el RUT de un proveedor inválido", JSON.stringify(conRut("proveedores", "76.111.222-9")), "El proveedor prov-vivero tiene un RUT inválido: «76.111.222-9»."],
+    ["con el RUT de un cliente inválido", JSON.stringify(conRut("clientes", "15234567-4")), "El cliente cli-carla tiene un RUT inválido: «15234567-4»."],
     ["de formato desconocido", JSON.stringify({ ...semilla, schemaVersion: 7 }), "Formato desconocido"],
   ])("una copia %s se rechaza entera y no toca el estado", (_n, contenido, pista) => {
     const a = crearAdaptadorMemoria({ [CLAVE_APP]: texto });
