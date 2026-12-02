@@ -11,9 +11,10 @@
 //    la semilla sola. Restaurar solo toca la clave de esta app.
 //  - No hay exclusión entre computadoras: es una demo de un solo navegador.
 import { aplicarComando, type Aplicacion } from "./comandos";
+import { completarOfertas } from "./oferta";
 import { completarProveedores, problemasProveedor } from "./proveedor";
 import { rutValido } from "./rut";
-import type { Comando, Entidades, EstadoV1, EstadoV2, Proveedor } from "./tipos";
+import type { Comando, Entidades, EstadoV1, EstadoV2, Oferta, Proveedor } from "./tipos";
 
 /**
  * Clave de localStorage de la app. Cambiarla (por ejemplo a "raiz-local-vivero-2")
@@ -163,6 +164,7 @@ export function problemasEntidades(entidades: unknown): string[] {
     if (!Array.isArray(o.versiones) || o.versiones.length === 0 || !o.versiones.every((v) => esEntero(v.precio) && v.precio > 0))
       p.push(`La oferta ${o.id} no tiene precios válidos.`);
     if (!esEntero(o.revision)) p.push(`La oferta ${o.id} no tiene revisión.`);
+    if (typeof o.pausada !== "boolean" || typeof o.bajoConsumoAgua !== "boolean") p.push(`La oferta ${o.id} está incompleta.`);
   }
   for (const i of e.ingresosStock) {
     ref(ofertas, i.ofertaId, `El ingreso de stock ${i.id}`);
@@ -260,8 +262,11 @@ export function interpretar(texto: string): Interpretacion {
   } catch {
     return { ok: false, problemas: ["El contenido está truncado o no es JSON válido."] };
   }
-  if (esObjeto(dato) && esObjeto(dato.entidades) && Array.isArray(dato.entidades.proveedores))
-    dato.entidades.proveedores = completarProveedores(dato.entidades.proveedores as Proveedor[]);
+  if (esObjeto(dato) && esObjeto(dato.entidades)) {
+    const e = dato.entidades;
+    if (Array.isArray(e.proveedores)) e.proveedores = completarProveedores(e.proveedores as Proveedor[]);
+    if (Array.isArray(e.ofertas)) e.ofertas = completarOfertas(e.ofertas as Oferta[]);
+  }
   if (esObjeto(dato) && dato.schemaVersion === 1) {
     const previos = problemasEntidades(dato.entidades);
     if (previos.length) return { ok: false, problemas: previos };

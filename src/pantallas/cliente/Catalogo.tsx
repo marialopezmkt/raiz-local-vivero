@@ -1,36 +1,68 @@
 import { useState } from "react";
 import { NOMBRE_CATEGORIA } from "@/dominio/catalogo";
+import { filtrarCatalogo, SIN_FILTROS } from "@/dominio/oferta";
 import { precioVigente } from "@/dominio/reglas";
 import { relojSistema } from "@/dominio/reloj";
 import type { Categoria, Oferta } from "@/dominio/tipos";
-import { Boton, EnlaceBoton, Ficha, Monto, Titulo, Vacio, estiloCampo } from "@/componentes/ui";
+import { Boton, Campo, EnlaceBoton, Ficha, Monto, Titulo, Vacio, estiloCampo } from "@/componentes/ui";
 import { disponibilidad, esPropio, nombreProveedor } from "@/estado/consultas";
 import { useDatos, useTienda } from "@/estado/Tienda";
 
-const FILTROS: (Categoria | "todas")[] = ["todas", "planta", "insumo", "servicio"];
+const CATEGORIAS: (Categoria | null)[] = [null, "planta", "insumo", "servicio"];
 
 export function Catalogo() {
   const { entidades } = useDatos();
-  const [filtro, setFiltro] = useState<Categoria | "todas">("todas");
+  const [filtros, setFiltros] = useState(SIN_FILTROS);
+  const cambiar = (cambios: Partial<typeof filtros>) => setFiltros((previo) => ({ ...previo, ...cambios }));
   const [aviso, setAviso] = useState<string | null>(null);
-  const ofertas = entidades.ofertas.filter((o) => filtro === "todas" || o.categoria === filtro);
+  const ofertas = filtrarCatalogo(entidades, filtros);
+  const hayFiltros = JSON.stringify(filtros) !== JSON.stringify(SIN_FILTROS);
 
   return (
     <div>
       <Titulo bajada="Cada planta, su origen y su precio. Lo que no hace el vivero lo hace un proveedor asociado.">Catálogo</Titulo>
 
-      <div role="group" aria-label="Filtrar por categoría" className="mb-4 flex flex-wrap gap-2">
-        {FILTROS.map((f) => (
+      <div className="mb-3 grid gap-3 sm:grid-cols-2">
+        <Campo id="buscar" etiqueta="Buscar">
+          <input id="buscar" type="search" value={filtros.texto} onChange={(ev) => cambiar({ texto: ev.target.value })} placeholder="Ej.: lavanda, riego, cerco" className={estiloCampo} />
+        </Campo>
+        <Campo id="filtro-proveedor" etiqueta="Proveedor">
+          <select id="filtro-proveedor" value={filtros.proveedorId ?? ""} onChange={(ev) => cambiar({ proveedorId: ev.target.value || null })} className={estiloCampo}>
+            <option value="">Todos</option>
+            {entidades.proveedores.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nombre}
+              </option>
+            ))}
+          </select>
+        </Campo>
+      </div>
+      <div role="group" aria-label="Filtrar por categoría" className="mb-2 flex flex-wrap gap-2">
+        {CATEGORIAS.map((f) => (
           <button
-            key={f}
+            key={f ?? "todas"}
             type="button"
-            aria-pressed={filtro === f}
-            onClick={() => setFiltro(f)}
-            className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${filtro === f ? "border-monte bg-monte text-arena" : "border-monte/30 bg-white text-monte"}`}
+            aria-pressed={filtros.categoria === f}
+            onClick={() => cambiar({ categoria: f })}
+            className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${filtros.categoria === f ? "border-monte bg-monte text-arena" : "border-monte/30 bg-white text-monte"}`}
           >
-            {f === "todas" ? "Todo" : NOMBRE_CATEGORIA[f]}
+            {f === null ? "Todo" : NOMBRE_CATEGORIA[f]}
           </button>
         ))}
+      </div>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4">
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={filtros.bajoConsumoAgua} onChange={(ev) => cambiar({ bajoConsumoAgua: ev.target.checked })} className="size-5 accent-salvia" />
+          Solo bajo consumo de agua
+        </label>
+        <p role="status" className="text-sm text-piedra">
+          {ofertas.length} {ofertas.length === 1 ? "oferta" : "ofertas"}
+        </p>
+        {hayFiltros && ofertas.length > 0 && (
+          <Boton variante="texto" onClick={() => setFiltros(SIN_FILTROS)}>
+            Limpiar filtros
+          </Boton>
+        )}
       </div>
 
       {aviso && (
@@ -41,7 +73,16 @@ export function Catalogo() {
       )}
 
       {ofertas.length === 0 ? (
-        <Vacio titulo="No hay ofertas en esta categoría." />
+        <Vacio titulo={hayFiltros ? "No hay ofertas con estos filtros." : "Por ahora no hay ofertas."}>
+          {hayFiltros && (
+            <>
+              <p className="mb-3">Probá con otra palabra o sacá algún filtro.</p>
+              <Boton variante="secundario" onClick={() => setFiltros(SIN_FILTROS)}>
+                Limpiar filtros
+              </Boton>
+            </>
+          )}
+        </Vacio>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {ofertas.map((o) => (
@@ -90,6 +131,7 @@ function FichaOferta({ oferta, onAgregada }: { oferta: Oferta; onAgregada: (m: s
       <p className="text-xs text-piedra">
         por {oferta.unidad} · {oferta.tipo === "servicio" ? `se hace en ${oferta.plazoDias} ${oferta.plazoDias === 1 ? "día" : "días"}` : `listo en ${oferta.plazoDias} días`}
       </p>
+      {oferta.bajoConsumoAgua && <p className="mt-1 text-xs font-semibold text-monte">Bajo consumo de agua</p>}
       <p className={`mt-2 text-sm font-semibold ${disp.agotada ? "text-ladrillo" : "text-monte"}`}>{disp.texto}</p>
       {enCarrito > 0 && <p className="text-xs text-piedra">Ya tenés {enCarrito} en el carrito.</p>}
 

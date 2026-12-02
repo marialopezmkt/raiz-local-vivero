@@ -20,6 +20,8 @@ export const NOMBRE_COMANDO: Record<TipoComando, string> = {
   cambiarPrecioOferta: "Cambiar precio",
   ingresarStock: "Mover stock",
   cambiarCupoSemanal: "Cambiar cupo",
+  crearOferta: "Agregar oferta",
+  cambiarPausaOferta: "Pausar o reactivar oferta",
   cambiarComision: "Cambiar comisión",
   crearProveedor: "Agregar proveedor",
   editarProveedor: "Editar proveedor",

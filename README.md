@@ -47,7 +47,7 @@ entrar con cualquier rol. La pantalla de inicio y el pie de página lo dicen.
 | Rol | Personas de prueba | Qué hace |
 |---|---|---|
 | Cliente | Carla Fuentes, Diego Morales, Paula Soto, Tomás Herrera, Inés Vergara | Catálogo, carrito, sus pedidos, aceptar o rechazar reasignaciones |
-| Proveedor | uno por cada proveedor de ejemplo | Confirmar o rechazar sus partes, marcarlas Listas o Realizadas, mantener precios, stock y cupos |
+| Proveedor | uno por cada proveedor de ejemplo | Confirmar o rechazar sus partes, marcarlas Listas o Realizadas, agregar y pausar ofertas, mantener precios, stock y cupos |
 | Ventas | Beto Díaz | Pedidos, pagos, entregas, reasignar partes rechazadas |
 | Administración | Ana Reyes y Rocío Vidal | Todo lo anterior, más métricas, liquidaciones, ajustes, proveedores, comisiones, historial y respaldo |
 
@@ -259,6 +259,18 @@ Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio �
 16. **Repositorio y README.** Este repositorio, con este README y la URL de GitHub Pages de
     arriba.
 
+### Otras funciones del alcance
+
+- **Buscador y filtros del catálogo.** Como Carla → Catálogo: escribir `coligue` (sin diéresis) muestra el
+  cerco de coligüe, y `tecnico de riego` las dos ofertas de ese proveedor. «Solo bajo consumo de agua» muestra 11
+  de las 14 ofertas; sumándole «Servicios de instalación» queda solo la instalación de riego. Con
+  `palmera` aparece «No hay ofertas con estos filtros» y el botón para limpiarlos.
+- **Alta de una oferta.** Como «Productor de nativas del secano» → Mis ofertas → «Agregar oferta». Si se
+  envía vacía, avisa todo lo que falta y no guarda. Completa, aparece enseguida en el catálogo.
+- **Pausa.** En cualquier oferta, «Pausar oferta»: sale del catálogo y de las opciones de reasignación, y
+  si ya estaba en un carrito no deja confirmar. Los pedidos hechos no cambian. «Reactivar oferta» la
+  devuelve.
+
 ## Decisiones tomadas donde el encargo no lo dice o se contradice
 
 - **Quillay en 2 frente al caso de 6 quillayes.** El encargo pide las dos cosas. Se respeta la
@@ -281,6 +293,12 @@ Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio �
 - **Reasignación:** la propone Ventas y la decide la clienta. Todas las líneas de la parte pasan a
   un mismo proveedor nuevo, **distinto del que la rechazó**, con ofertas de la misma categoría y
   las mismas cantidades.
+- **Bajo consumo de agua:** llevan la marca las plantas (es lo que vende el vivero), el riego por goteo, el
+  hidrogel y el sustrato para jardín seco. No la llevan el cerco, el camino ni la asesoría.
+- **Oferta pausada:** no se puede pedir ni usar como reemplazo, pero el proveedor puede seguir confirmando
+  las partes que ya tenía. Una propuesta enviada antes de la pausa se puede aceptar.
+- **Oferta nueva:** la categoría define su comisión y si lleva stock (plantas e insumos) o cupo semanal
+  (servicios).
 - **Comisión:** se redondea al peso por línea; se congela en cada línea al confirmar el pedido.
   Kit de riego = insumos (12%).
 - **Rubro y comisión del proveedor:** el rubro es una de las tres categorías y la ficha muestra su
@@ -331,4 +349,5 @@ npm test
 Las pruebas cubren el caso resuelto exacto, despacho, anticipación con reloj fijo, stock y cupo
 semanal, proveedor y comisión congelados, idempotencia, revisión desactualizada, fallo del
 guardado con reintento, migración v1 → v2, copias inválidas, alta y edición de proveedores, RUT,
+alta y pausa de ofertas, filtros del catálogo,
 liquidaciones, ajustes, «Sin datos» y la conciliación de la semilla.

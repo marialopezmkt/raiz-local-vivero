@@ -139,12 +139,16 @@ describe("criterio 13: migración v1 → v2 y copias inválidas", () => {
     expect(a.escrituras).toBe(0);
   });
 
-  it.each([1, 2])("una copia v%i de antes de tener rubro, comuna y revisión se completa sin tocar el resto", (schemaVersion) => {
+  it.each([1, 2])("una copia v%i de antes de tener los campos nuevos de proveedores y ofertas se completa sin tocar el resto", (schemaVersion) => {
     const vieja = structuredClone({ ...semilla, schemaVersion });
     for (const p of vieja.entidades.proveedores as unknown as Record<string, unknown>[]) {
       delete p.rubro;
       delete p.comuna;
       delete p.revision;
+    }
+    for (const o of vieja.entidades.ofertas as unknown as Record<string, unknown>[]) {
+      delete o.pausada;
+      delete o.bajoConsumoAgua;
     }
     const r = interpretar(JSON.stringify(vieja));
     expect(r.ok && r.estado.entidades).toEqual(semilla.entidades);

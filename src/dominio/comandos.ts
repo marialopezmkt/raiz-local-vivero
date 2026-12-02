@@ -9,6 +9,7 @@
 import { COMUNAS_REGION, NOMBRE_CATEGORIA, SEDES } from "./catalogo";
 import { esEnteroPositivo, formatearCLP, formatearPct } from "./dinero";
 import { partesLiquidables, revisionLiquidacion, sumarLineas } from "./liquidacion";
+import { problemasOferta, type DatosOferta } from "./oferta";
 import { problemasProveedor, type DatosProveedor } from "./proveedor";
 import { esFechaValida, esPeriodoValido, formatearFecha, nombrePeriodo } from "./reloj";
 import {
@@ -36,6 +37,7 @@ import type {
   Evento,
   FechaISO,
   Linea,
+  Oferta,
   Parte,
   Pedido,
   RegionDespacho,
@@ -133,6 +135,10 @@ function nombreProveedor(e: Entidades, id: string): string {
   return e.proveedores.find((p) => p.id === id)?.nombre ?? id;
 }
 
+/** Lo pausado no se puede pedir ni usar como reemplazo. Lo ya pedido sigue su curso. */
+const siPausada = (oferta: Oferta): Rechazo | null =>
+  oferta.pausada ? rechazo("oferta-pausada", `${oferta.nombre}: el proveedor pausó esta oferta y por ahora no se puede pedir.`) : null;
+
 function describirLineas(lineas: Linea[]): string {
   return lineas.map((l) => `${l.cantidad} × ${l.nombre}`).join(", ");
 }
@@ -191,6 +197,8 @@ const crearPedido: Manejador = (e, cmd, actor) => {
   for (const l of d.lineas) {
     const oferta = e.ofertas.find((o) => o.id === l.ofertaId);
     if (!oferta) return rechazo("no-encontrado", `La oferta ${String(l.ofertaId)} no existe.`);
+    const pausada = siPausada(oferta);
+    if (pausada) return pausada;
     if (!esEnteroPositivo(l.cantidad)) return rechazo("datos-invalidos", `${oferta.nombre}: la cantidad tiene que ser un número entero mayor que cero.`);
     if (oferta.tipo === "servicio") {
       if (!esFechaValida(l.fechaServicio)) return rechazo("datos-invalidos", `${oferta.nombre}: elegí la fecha del servicio.`);
@@ -418,6 +426,8 @@ const proponerReasignacion: Manejador = (e, cmd, actor) => {
     if (!r) return rechazo("datos-invalidos", `Falta elegir el reemplazo de ${linea.nombre}.`);
     const oferta = e.ofertas.find((o) => o.id === r.ofertaId);
     if (!oferta) return rechazo("no-encontrado", `La oferta ${r.ofertaId} no existe.`);
+    const pausada = siPausada(oferta);
+    if (pausada) return pausada;
     if (oferta.categoria !== linea.categoria)
       return rechazo("datos-invalidos", `${oferta.nombre} no es de ${NOMBRE_CATEGORIA[linea.categoria]}: el reemplazo tiene que ser de la misma categoría.`);
     if (proveedorNuevoId && proveedorNuevoId !== oferta.proveedorId)
@@ -717,6 +727,86 @@ const cambiarCupoSemanal: Manejador = (e, cmd, actor) => {
   };
 };
 
+const crearOferta: Manejador = (e, cmd, actor) => {
+  const proveedor = e.proveedores.find((p) => p.id === cmd.datos.proveedorId);
+  if (!proveedor) return rechazo("no-encontrado", "No existe ese proveedor.");
+  if (!puedeOperarProveedor(actor, proveedor.id)) return rechazo("permiso", "Solo el mismo proveedor o Administración pueden agregar sus ofertas.");
+  const d: DatosOferta = {
+    proveedorId: proveedor.id,
+    nombre: texto(cmd.datos.nombre),
+    categoria: cmd.datos.categoria as Categoria,
+    unidad: texto(cmd.datos.unidad),
+    plazoDias: cmd.datos.plazoDias as number,
+    precio: cmd.datos.precio as number,
+    disponible: cmd.datos.disponible as number,
+    bajoConsumoAgua: cmd.datos.bajoConsumoAgua === true,
+  };
+  const problemas = problemasOferta(d);
+  if (problemas.length) return rechazo("datos-invalidos", problemas.join(" "));
+  const id = `of-${siguiente(e.ofertas.map((o) => o.id), "of-")}`;
+  const servicio = d.categoria === "servicio";
+  e.ofertas.push({
+    id,
+    proveedorId: d.proveedorId,
+    nombre: d.nombre,
+    unidad: d.unidad,
+    categoria: d.categoria,
+    tipo: servicio ? "servicio" : "producto",
+    plazoDias: d.plazoDias,
+    cupoSemanal: servicio ? d.disponible : null,
+    bajoConsumoAgua: d.bajoConsumoAgua,
+    pausada: false,
+    revision: 1,
+    versiones: [{ version: 1, precio: d.precio, desde: cmd.instante, actorId: actor.id }],
+  });
+  const creados = [id];
+  if (!servicio && d.disponible > 0) {
+    const ingreso = `ing-${siguiente(e.ingresosStock.map((i) => i.id), "ing-")}`;
+    e.ingresosStock.push({ id: ingreso, ofertaId: id, cantidad: d.disponible, instante: cmd.instante, actorId: actor.id, motivo: "Stock inicial" });
+    creados.push(ingreso);
+  }
+  return {
+    entidades: e,
+    eventos: [
+      {
+        entidad: { entidad: "oferta", id },
+        tipo: "OfertaCreada",
+        estadoAnterior: null,
+        estadoNuevo: "Activa",
+        efecto: `${proveedor.nombre}: ${d.nombre} (${d.unidad}) a ${formatearCLP(d.precio)}, ${servicio ? `cupo ${d.disponible} por semana` : `stock ${d.disponible}`}.`,
+        motivo: null,
+      },
+    ],
+    creados,
+  };
+};
+
+const cambiarPausaOferta: Manejador = (e, cmd, actor) => {
+  const oferta = buscarOferta(e, cmd, actor);
+  if ("codigo" in oferta) return oferta;
+  const pausada = cmd.datos.pausada;
+  if (typeof pausada !== "boolean") return rechazo("datos-invalidos", "Elegí pausar o reactivar.");
+  if (pausada === oferta.pausada) return rechazo("datos-invalidos", `La oferta ya está ${pausada ? "pausada" : "activa"}.`);
+  oferta.pausada = pausada;
+  oferta.revision += 1;
+  return {
+    entidades: e,
+    eventos: [
+      {
+        entidad: { entidad: "oferta", id: oferta.id },
+        tipo: pausada ? "OfertaPausada" : "OfertaReactivada",
+        estadoAnterior: pausada ? "Activa" : "Pausada",
+        estadoNuevo: pausada ? "Pausada" : "Activa",
+        efecto: pausada
+          ? `${oferta.nombre}: sale del catálogo. Los pedidos ya hechos no cambian.`
+          : `${oferta.nombre}: vuelve al catálogo.`,
+        motivo: null,
+      },
+    ],
+    creados: [],
+  };
+};
+
 const cambiarComision: Manejador = (e, cmd, actor) => {
   if (actor.rol !== "admin") return rechazo("permiso", "Las comisiones las cambia Administración.");
   const config = e.configuracion;
@@ -892,6 +982,8 @@ const MANEJADORES: Record<Comando["tipo"], Manejador> = {
   cambiarPrecioOferta,
   ingresarStock,
   cambiarCupoSemanal,
+  crearOferta,
+  cambiarPausaOferta,
   cambiarComision,
   crearProveedor,
   editarProveedor,

@@ -20,7 +20,7 @@ Archivo: [`tipos.ts`](src/dominio/tipos.ts).
 | **Proveedor** | El vivero propio o un asociado. Tiene nombre, RUT (único entre proveedores), rubro, correo y comuna | Tiene muchas ofertas, partes y liquidaciones |
 | **Cliente** | Quien compra. Tiene nombre, correo y RUT | Tiene muchos pedidos |
 | **Actor** | Persona de prueba que hace las operaciones, con un rol (cliente, proveedor, ventas o administración) | El de rol cliente representa a un cliente; el de rol proveedor, a un proveedor |
-| **Oferta** | Producto o servicio con categoría, unidad, plazo y, si es servicio, cupo semanal | Es de un proveedor. Tiene una o más **versiones de precio**; la última es la vigente |
+| **Oferta** | Producto o servicio con categoría, unidad, plazo, marca de bajo consumo de agua y, si es servicio, cupo semanal. Puede estar activa o pausada | Es de un proveedor. Tiene una o más **versiones de precio**; la última es la vigente |
 | **Ingreso de stock** | Entrada o descuento de unidades de un producto, con motivo | Es de una oferta de tipo producto |
 | **Pedido** | Compra de un cliente: entrega, costo de despacho, pago y cancelación | Es de un cliente. Tiene **una parte por proveedor** |
 | **Parte** | Lo que le toca a un proveedor dentro de un pedido | Es de un pedido y de un proveedor. Tiene una o más **líneas** y un historial de versiones anteriores |
@@ -108,6 +108,13 @@ El **pago** es aparte: lo marca Ventas o Administración a mano, una sola vez, s
 | Propuesta de reasignación | Pendiente → Aceptada o Rechazada | Ventas o Administración | El cliente del pedido |
 | Propuesta de ajuste | Pendiente → Aceptada o Rechazada | Ventas o Administración | Administración, **otra persona** que la que la creó |
 | Liquidación | Nace cerrada y no se edita | Administración | — |
+
+### Oferta
+
+| Estado | Qué permite | Quién lo cambia |
+|---|---|---|
+| **Activa** | Se ve en el catálogo, se puede pedir y sirve como reemplazo | Su proveedor o Administración |
+| **Pausada** | Nada de eso. Las partes ya pedidas siguen su curso con su precio y comisión | Su proveedor o Administración |
 
 ## 4. Reglas de cálculo
 
@@ -204,6 +211,7 @@ copia se descarta: no cambian el stock, los estados, la revisión ni el historia
 | `transicion-invalida` | El cambio de estado no está permitido, el pedido está cancelado o la propuesta ya se decidió |
 | `datos-invalidos` | Falta un motivo o un dato, la cantidad o el monto no sirve, el RUT o el correo de un proveedor no es válido o su RUT ya es de otro, o el reemplazo no es de la misma categoría o es del proveedor que rechazó |
 | `sin-stock` / `sin-cupo` | No alcanza para **todas** las líneas. No hay confirmaciones parciales |
+| `oferta-pausada` | Se pide una oferta pausada, o se la propone como reemplazo |
 | `anticipacion` | El servicio se pide con menos de 5 días |
 | `comuna-fuera-de-region` | La comuna no es una de las habilitadas en O'Higgins, o se pide un servicio sin despacho a una de ellas |
 | `mismo-actor` | Quien creó la propuesta intenta decidirla |

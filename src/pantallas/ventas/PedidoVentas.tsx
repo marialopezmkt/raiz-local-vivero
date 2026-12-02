@@ -149,7 +149,7 @@ function opcionesPara(e: ReturnType<typeof useDatos>["entidades"], parte: Parte)
   const opciones: Opcion[] = [];
   for (const prov of e.proveedores) {
     if (prov.id === parte.proveedorId) continue;
-    const porLinea = parte.lineas.map((l) => e.ofertas.filter((o) => o.proveedorId === prov.id && o.categoria === l.categoria));
+    const porLinea = parte.lineas.map((l) => e.ofertas.filter((o) => !o.pausada && o.proveedorId === prov.id && o.categoria === l.categoria));
     if (porLinea.some((c) => c.length === 0)) continue;
     let combinaciones: Oferta[][] = [[]];
     for (const candidatas of porLinea) combinaciones = combinaciones.flatMap((c) => candidatas.map((o) => [...c, o])).slice(0, 12);

@@ -39,20 +39,20 @@ export const STOCK_INICIAL: Record<string, number> = {
 const v1 = (precio: number) => [{ version: 1, precio, desde: INICIO_CATALOGO, actorId: "act-admin" }];
 
 export const OFERTAS: Oferta[] = [
-  { id: "of-lavanda", proveedorId: "prov-vivero", nombre: "Lavanda", unidad: "bolsa de 3 litros", categoria: "planta", tipo: "producto", plazoDias: 2, cupoSemanal: null, revision: 1, versiones: v1(4500) },
-  { id: "of-salvia", proveedorId: "prov-vivero", nombre: "Salvia", unidad: "bolsa de 3 litros", categoria: "planta", tipo: "producto", plazoDias: 2, cupoSemanal: null, revision: 1, versiones: v1(4900) },
-  { id: "of-pack", proveedorId: "prov-vivero", nombre: "Pack jardín seco de 12 plantas con plano y guía", unidad: "pack", categoria: "planta", tipo: "producto", plazoDias: 4, cupoSemanal: null, revision: 1, versiones: v1(59000) },
-  { id: "of-quillay", proveedorId: "prov-nativas", nombre: "Quillay", unidad: "bolsa de 10 litros", categoria: "planta", tipo: "producto", plazoDias: 4, cupoSemanal: null, revision: 1, versiones: v1(14900) },
-  { id: "of-romerillo", proveedorId: "prov-nativas", nombre: "Romerillo", unidad: "bolsa de 3 litros", categoria: "planta", tipo: "producto", plazoDias: 3, cupoSemanal: null, revision: 1, versiones: v1(5200) },
-  { id: "of-agave", proveedorId: "prov-suculentas", nombre: "Agave", unidad: "maceta de 5 litros", categoria: "planta", tipo: "producto", plazoDias: 3, cupoSemanal: null, revision: 1, versiones: v1(12500) },
-  { id: "of-graminea", proveedorId: "prov-suculentas", nombre: "Gramínea ornamental", unidad: "bolsa de 3 litros", categoria: "planta", tipo: "producto", plazoDias: 3, cupoSemanal: null, revision: 1, versiones: v1(4200) },
-  { id: "of-sustrato", proveedorId: "prov-sustratos", nombre: "Sustrato para jardín seco", unidad: "saco de 50 litros", categoria: "insumo", tipo: "producto", plazoDias: 2, cupoSemanal: null, revision: 1, versiones: v1(6900) },
-  { id: "of-hidrogel", proveedorId: "prov-sustratos", nombre: "Hidrogel", unidad: "bolsa de 1 kilo", categoria: "insumo", tipo: "producto", plazoDias: 2, cupoSemanal: null, revision: 1, versiones: v1(9800) },
-  { id: "of-kit-riego", proveedorId: "prov-riego", nombre: "Kit de riego por goteo para 20 plantas", unidad: "kit", categoria: "insumo", tipo: "producto", plazoDias: 3, cupoSemanal: null, revision: 1, versiones: v1(38000) },
-  { id: "of-instalacion-riego", proveedorId: "prov-riego", nombre: "Instalación de riego por goteo hasta 50 m²", unidad: "instalación", categoria: "servicio", tipo: "servicio", plazoDias: 1, cupoSemanal: 6, revision: 1, versiones: v1(85000) },
-  { id: "of-cerco", proveedorId: "prov-cercos", nombre: "Cerco de coligüe", unidad: "metro lineal", categoria: "servicio", tipo: "servicio", plazoDias: 2, cupoSemanal: 40, revision: 1, versiones: v1(18000) },
-  { id: "of-camino", proveedorId: "prov-cercos", nombre: "Camino de maicillo", unidad: "metro cuadrado", categoria: "servicio", tipo: "servicio", plazoDias: 2, cupoSemanal: 60, revision: 1, versiones: v1(14000) },
-  { id: "of-asesoria", proveedorId: "prov-vivero", nombre: "Asesoría de diseño a distancia", unidad: "sesión", categoria: "servicio", tipo: "servicio", plazoDias: 1, cupoSemanal: 8, revision: 1, versiones: v1(35000) },
+  { id: "of-lavanda", proveedorId: "prov-vivero", nombre: "Lavanda", unidad: "bolsa de 3 litros", categoria: "planta", tipo: "producto", plazoDias: 2, cupoSemanal: null, bajoConsumoAgua: true, pausada: false, revision: 1, versiones: v1(4500) },
+  { id: "of-salvia", proveedorId: "prov-vivero", nombre: "Salvia", unidad: "bolsa de 3 litros", categoria: "planta", tipo: "producto", plazoDias: 2, cupoSemanal: null, bajoConsumoAgua: true, pausada: false, revision: 1, versiones: v1(4900) },
+  { id: "of-pack", proveedorId: "prov-vivero", nombre: "Pack jardín seco de 12 plantas con plano y guía", unidad: "pack", categoria: "planta", tipo: "producto", plazoDias: 4, cupoSemanal: null, bajoConsumoAgua: true, pausada: false, revision: 1, versiones: v1(59000) },
+  { id: "of-quillay", proveedorId: "prov-nativas", nombre: "Quillay", unidad: "bolsa de 10 litros", categoria: "planta", tipo: "producto", plazoDias: 4, cupoSemanal: null, bajoConsumoAgua: true, pausada: false, revision: 1, versiones: v1(14900) },
+  { id: "of-romerillo", proveedorId: "prov-nativas", nombre: "Romerillo", unidad: "bolsa de 3 litros", categoria: "planta", tipo: "producto", plazoDias: 3, cupoSemanal: null, bajoConsumoAgua: true, pausada: false, revision: 1, versiones: v1(5200) },
+  { id: "of-agave", proveedorId: "prov-suculentas", nombre: "Agave", unidad: "maceta de 5 litros", categoria: "planta", tipo: "producto", plazoDias: 3, cupoSemanal: null, bajoConsumoAgua: true, pausada: false, revision: 1, versiones: v1(12500) },
+  { id: "of-graminea", proveedorId: "prov-suculentas", nombre: "Gramínea ornamental", unidad: "bolsa de 3 litros", categoria: "planta", tipo: "producto", plazoDias: 3, cupoSemanal: null, bajoConsumoAgua: true, pausada: false, revision: 1, versiones: v1(4200) },
+  { id: "of-sustrato", proveedorId: "prov-sustratos", nombre: "Sustrato para jardín seco", unidad: "saco de 50 litros", categoria: "insumo", tipo: "producto", plazoDias: 2, cupoSemanal: null, bajoConsumoAgua: true, pausada: false, revision: 1, versiones: v1(6900) },
+  { id: "of-hidrogel", proveedorId: "prov-sustratos", nombre: "Hidrogel", unidad: "bolsa de 1 kilo", categoria: "insumo", tipo: "producto", plazoDias: 2, cupoSemanal: null, bajoConsumoAgua: true, pausada: false, revision: 1, versiones: v1(9800) },
+  { id: "of-kit-riego", proveedorId: "prov-riego", nombre: "Kit de riego por goteo para 20 plantas", unidad: "kit", categoria: "insumo", tipo: "producto", plazoDias: 3, cupoSemanal: null, bajoConsumoAgua: true, pausada: false, revision: 1, versiones: v1(38000) },
+  { id: "of-instalacion-riego", proveedorId: "prov-riego", nombre: "Instalación de riego por goteo hasta 50 m²", unidad: "instalación", categoria: "servicio", tipo: "servicio", plazoDias: 1, cupoSemanal: 6, bajoConsumoAgua: true, pausada: false, revision: 1, versiones: v1(85000) },
+  { id: "of-cerco", proveedorId: "prov-cercos", nombre: "Cerco de coligüe", unidad: "metro lineal", categoria: "servicio", tipo: "servicio", plazoDias: 2, cupoSemanal: 40, bajoConsumoAgua: false, pausada: false, revision: 1, versiones: v1(18000) },
+  { id: "of-camino", proveedorId: "prov-cercos", nombre: "Camino de maicillo", unidad: "metro cuadrado", categoria: "servicio", tipo: "servicio", plazoDias: 2, cupoSemanal: 60, bajoConsumoAgua: false, pausada: false, revision: 1, versiones: v1(14000) },
+  { id: "of-asesoria", proveedorId: "prov-vivero", nombre: "Asesoría de diseño a distancia", unidad: "sesión", categoria: "servicio", tipo: "servicio", plazoDias: 1, cupoSemanal: 8, bajoConsumoAgua: false, pausada: false, revision: 1, versiones: v1(35000) },
 ];
 
 export const NOMBRE_CATEGORIA: Record<Categoria, string> = {

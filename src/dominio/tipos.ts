@@ -70,7 +70,11 @@ export interface Oferta {
   plazoDias: number;
   /** Solo servicios: capacidad por semana (lunes a domingo). Productos: null. */
   cupoSemanal: number | null;
-  /** Revisión de la entidad: sube con cada cambio de precio, stock o cupo. */
+  /** Filtro del catálogo: plantas de poco riego y lo que ayuda a ahorrar agua. */
+  bajoConsumoAgua: boolean;
+  /** Pausada: no se muestra en el catálogo ni se puede pedir. Lo ya pedido sigue igual. */
+  pausada: boolean;
+  /** Revisión de la entidad: sube con cada cambio de precio, stock, cupo o pausa. */
   revision: number;
   /** Historial de precios; la última es la vigente. Nunca se borra una versión. */
   versiones: VersionOferta[];
@@ -282,6 +286,8 @@ export type TipoComando =
   | "cambiarPrecioOferta"
   | "ingresarStock"
   | "cambiarCupoSemanal"
+  | "crearOferta"
+  | "cambiarPausaOferta"
   | "cambiarComision"
   | "crearProveedor"
   | "editarProveedor"
@@ -303,6 +309,7 @@ export type CodigoRechazo =
   | "transicion-invalida"
   | "sin-stock"
   | "sin-cupo"
+  | "oferta-pausada"
   | "anticipacion"
   | "comuna-fuera-de-region"
   | "datos-invalidos"

@@ -2,8 +2,9 @@ import { useState } from "react";
 import { NOMBRE_CATEGORIA } from "@/dominio/catalogo";
 import { precioVigente, stockDe } from "@/dominio/reglas";
 import { formatearInstante, relojSistema } from "@/dominio/reloj";
-import type { Oferta } from "@/dominio/tipos";
-import { AvisoError, AvisoExito, Boton, Campo, Ficha, Monto, Titulo, Vacio, estiloCampo } from "@/componentes/ui";
+import { formatearPct } from "@/dominio/dinero";
+import type { Categoria, Oferta } from "@/dominio/tipos";
+import { AvisoError, AvisoExito, Boton, Campo, ChipAviso, Ficha, Monto, Titulo, Vacio, estiloCampo } from "@/componentes/ui";
 import { disponibilidad, nombreActor } from "@/estado/consultas";
 import { useDatos, useOperacion, useTienda } from "@/estado/Tienda";
 
@@ -13,6 +14,8 @@ export function MisOfertas() {
   const [elegido, setElegido] = useState(e.proveedores[0].id);
   const proveedorId = actor?.rol === "proveedor" ? actor.proveedorId! : elegido;
   const ofertas = e.ofertas.filter((o) => o.proveedorId === proveedorId);
+  const [agregando, setAgregando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   return (
     <div>
@@ -22,7 +25,16 @@ export function MisOfertas() {
       {actor?.rol === "admin" && (
         <div className="mb-4 max-w-sm">
           <Campo id="of-prov" etiqueta="Proveedor">
-            <select id="of-prov" value={elegido} onChange={(ev) => setElegido(ev.target.value)} className={estiloCampo}>
+            <select
+              id="of-prov"
+              value={elegido}
+              onChange={(ev) => {
+                setElegido(ev.target.value);
+                setAgregando(false);
+                setAviso(null);
+              }}
+              className={estiloCampo}
+            >
               {e.proveedores.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.nombre}
@@ -32,8 +44,33 @@ export function MisOfertas() {
           </Campo>
         </div>
       )}
+      <div className="mb-4 flex flex-col gap-4">
+        {aviso && <AvisoExito mensaje={aviso} />}
+        {agregando ? (
+          <Ficha>
+            <FormularioOferta
+              proveedorId={proveedorId}
+              onGuardada={(mensaje) => {
+                setAgregando(false);
+                setAviso(mensaje);
+              }}
+              onCerrar={() => setAgregando(false)}
+            />
+          </Ficha>
+        ) : (
+          <Boton
+            className="self-start"
+            onClick={() => {
+              setAviso(null);
+              setAgregando(true);
+            }}
+          >
+            Agregar oferta
+          </Boton>
+        )}
+      </div>
       {ofertas.length === 0 ? (
-        <Vacio titulo="Este proveedor no tiene ofertas." />
+        <Vacio titulo={actor?.rol === "proveedor" ? "Todavía no tenés ofertas." : "Este proveedor no tiene ofertas."}>Agregá la primera con el botón de arriba.</Vacio>
       ) : (
         <ul className="flex flex-col gap-4">
           {ofertas.map((o) => (
@@ -56,7 +93,11 @@ function FichaOfertaProveedor({ oferta }: { oferta: Oferta }) {
     <Ficha>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold text-piedra">{NOMBRE_CATEGORIA[oferta.categoria]}</p>
+          <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-piedra">
+            {NOMBRE_CATEGORIA[oferta.categoria]}
+            {oferta.bajoConsumoAgua && " · Bajo consumo de agua"}
+            {oferta.pausada && <ChipAviso texto="Pausada" />}
+          </p>
           <h2 className="text-lg font-semibold">{oferta.nombre}</h2>
           <p className="text-sm text-piedra">
             {oferta.unidad} · plazo {oferta.plazoDias} {oferta.plazoDias === 1 ? "día" : "días"}
@@ -94,6 +135,8 @@ function FichaOfertaProveedor({ oferta }: { oferta: Oferta }) {
         {oferta.tipo === "producto" ? <MoverStock oferta={oferta} /> : <CambiarCupo oferta={oferta} />}
       </div>
 
+      <Pausar oferta={oferta} />
+
       <details className="mt-3 text-sm">
         <summary className="cursor-pointer font-semibold text-monte">Historial de precios ({oferta.versiones.length})</summary>
         <ol className="mt-2 flex flex-col gap-1">
@@ -105,6 +148,35 @@ function FichaOfertaProveedor({ oferta }: { oferta: Oferta }) {
         </ol>
       </details>
     </Ficha>
+  );
+}
+
+function Pausar({ oferta }: { oferta: Oferta }) {
+  const op = useOperacion();
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <Boton
+          variante="secundario"
+          onClick={() =>
+            op.hacer(
+              "cambiarPausaOferta",
+              { entidad: "oferta", id: oferta.id },
+              { pausada: !oferta.pausada },
+              oferta.revision,
+              oferta.pausada ? "La oferta volvió al catálogo." : "La oferta quedó pausada: ya no aparece en el catálogo.",
+            )
+          }
+        >
+          {oferta.pausada ? "Reactivar oferta" : "Pausar oferta"}
+        </Boton>
+        <p className="min-w-0 flex-1 text-xs text-piedra">
+          {oferta.pausada ? "No aparece en el catálogo ni se puede pedir. Los pedidos ya hechos siguen igual." : "Al pausarla deja de aparecer en el catálogo. Los pedidos ya hechos siguen igual."}
+        </p>
+      </div>
+      {op.error && <AvisoError mensaje={op.error} onReintentar={op.puedeReintentar ? op.reintentar : undefined} />}
+      {op.exito && <AvisoExito mensaje={op.exito} />}
+    </div>
   );
 }
 
@@ -235,5 +307,86 @@ function CambiarCupo({ oferta }: { oferta: Oferta }) {
       {op.error && <AvisoError mensaje={op.error} onReintentar={op.puedeReintentar ? op.reintentar : undefined} />}
       {op.exito && <AvisoExito mensaje={op.exito} />}
     </div>
+  );
+}
+
+/** Número escrito en un campo; vacío no es cero. */
+const numero = (v: string) => (v.trim() === "" ? null : Number(v));
+
+function FormularioOferta({ proveedorId, onGuardada, onCerrar }: { proveedorId: string; onGuardada: (mensaje: string) => void; onCerrar: () => void }) {
+  const { entidades: e } = useDatos();
+  const proveedor = e.proveedores.find((p) => p.id === proveedorId)!;
+  const op = useOperacion();
+  const [d, setD] = useState({ nombre: "", categoria: proveedor.rubro as Categoria, unidad: "", precio: "", plazoDias: "", disponible: "", bajoConsumoAgua: false });
+  const cambiar = (cambios: Partial<typeof d>) => {
+    setD((previo) => ({ ...previo, ...cambios }));
+    op.limpiar();
+  };
+  const servicio = d.categoria === "servicio";
+  const exito = `Agregaste ${d.nombre.trim()}. Ya aparece en el catálogo.`;
+  const alTerminar = (r: { ok: boolean } | null) => {
+    if (r?.ok) onGuardada(exito);
+  };
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-3"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        alTerminar(
+          op.hacer(
+            "crearOferta",
+            { entidad: "oferta", id: "nueva" },
+            { ...d, proveedorId, precio: numero(d.precio), plazoDias: numero(d.plazoDias), disponible: numero(d.disponible) },
+            null,
+            exito,
+          ),
+        );
+      }}
+    >
+      <h2 className="text-lg font-semibold">Oferta nueva de {proveedor.nombre}</h2>
+      <Campo id="nueva-nombre" etiqueta="Nombre">
+        <input id="nueva-nombre" autoFocus value={d.nombre} onChange={(ev) => cambiar({ nombre: ev.target.value })} className={estiloCampo} />
+      </Campo>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Campo
+          id="nueva-categoria"
+          etiqueta="Categoría"
+          ayuda={proveedor.esPropio ? "Lo propio del vivero no paga comisión." : `Comisión del vivero: ${formatearPct(e.configuracion.comisionesBps[d.categoria])}.`}
+        >
+          <select id="nueva-categoria" value={d.categoria} onChange={(ev) => cambiar({ categoria: ev.target.value as Categoria })} className={estiloCampo}>
+            {(Object.keys(NOMBRE_CATEGORIA) as Categoria[]).map((c) => (
+              <option key={c} value={c}>
+                {NOMBRE_CATEGORIA[c]}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <Campo id="nueva-unidad" etiqueta="Unidad" ayuda="Cómo se vende: bolsa de 3 litros, saco, metro lineal.">
+          <input id="nueva-unidad" value={d.unidad} onChange={(ev) => cambiar({ unidad: ev.target.value })} className={estiloCampo} />
+        </Campo>
+        <Campo id="nueva-precio" etiqueta="Precio por unidad (CLP)">
+          <input id="nueva-precio" type="number" inputMode="numeric" min={1} value={d.precio} onChange={(ev) => cambiar({ precio: ev.target.value })} className={estiloCampo} />
+        </Campo>
+        <Campo id="nueva-plazo" etiqueta="Plazo (días)" ayuda={servicio ? "Cuánto tarda en hacerse." : "Cuánto tarda en estar listo."}>
+          <input id="nueva-plazo" type="number" inputMode="numeric" min={1} value={d.plazoDias} onChange={(ev) => cambiar({ plazoDias: ev.target.value })} className={estiloCampo} />
+        </Campo>
+        <Campo id="nueva-disponible" etiqueta={servicio ? "Cupo por semana" : "Stock inicial"}>
+          <input id="nueva-disponible" type="number" inputMode="numeric" min={0} value={d.disponible} onChange={(ev) => cambiar({ disponible: ev.target.value })} className={estiloCampo} />
+        </Campo>
+        <label className="flex min-h-11 items-center gap-2 self-end text-sm font-semibold">
+          <input type="checkbox" checked={d.bajoConsumoAgua} onChange={(ev) => cambiar({ bajoConsumoAgua: ev.target.checked })} className="size-5 accent-salvia" />
+          Bajo consumo de agua
+        </label>
+      </div>
+      {op.error && <AvisoError mensaje={op.error} onReintentar={op.puedeReintentar ? () => alTerminar(op.reintentar()) : undefined} />}
+      <div className="flex flex-wrap gap-2">
+        <Boton type="submit">Agregar oferta</Boton>
+        <Boton variante="secundario" onClick={onCerrar}>
+          Volver
+        </Boton>
+      </div>
+    </form>
   );
 }

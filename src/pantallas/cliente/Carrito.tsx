@@ -12,7 +12,9 @@ type Modo = "retiro" | "despacho";
 
 export function Carrito() {
   const { entidades } = useDatos();
-  const { carrito, setCarrito, actor } = useTienda();
+  const { carrito: borrador, setCarrito, actor } = useTienda();
+  // Una oferta agregada en la demo puede dejar de existir si se restauran los datos en otra pestaña.
+  const carrito = borrador.filter((l) => entidades.ofertas.some((o) => o.id === l.ofertaId));
   const { hacer, error, reintentar, puedeReintentar } = useOperacion();
   const navegar = useNavigate();
   const ahora = relojSistema();
@@ -52,7 +54,7 @@ export function Carrito() {
   for (const l of lineas) porProveedor.set(l.oferta.proveedorId, [...(porProveedor.get(l.oferta.proveedorId) ?? []), l]);
 
   // Mismas reglas que el motor, para avisar antes de confirmar.
-  const problemas: string[] = [];
+  const problemas: string[] = lineas.filter((l) => l.oferta.pausada).map((l) => `${l.oferta.nombre}: el proveedor pausó esta oferta. Quitala para confirmar el pedido.`);
   const falta = faltante(entidades, lineas.map((l) => ({ ofertaId: l.ofertaId, cantidad: l.cantidad, fechaServicio: l.fechaServicio })));
   if (falta) problemas.push(falta.mensaje);
   for (const l of lineas.filter((x) => x.fechaServicio)) {
