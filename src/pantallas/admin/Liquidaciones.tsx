@@ -128,7 +128,7 @@ function NuevaLiquidacion() {
           <>
             <TablaLineas lineas={lineas} numeroPedido={numeroPedido} />
             <div className="mt-3 flex max-w-sm flex-col gap-1 sm:ml-auto">
-              <FilaMonto etiqueta={`Bruto (${lineas.length} partes)`} valor={<Monto valor={totales.bruto} />} />
+              <FilaMonto etiqueta={`Bruto (${lineas.length} ${lineas.length === 1 ? "parte" : "partes"})`} valor={<Monto valor={totales.bruto} />} />
               <FilaMonto etiqueta="Comisión del vivero" valor={<>−<Monto valor={totales.comision} /></>} />
               <FilaMonto etiqueta="Neto a pagar" valor={<Monto valor={totales.neto} />} fuerte />
             </div>
@@ -160,7 +160,7 @@ function NuevaLiquidacion() {
           ) : (
             <>
               <p className="w-full text-sm">
-                Al confirmar, estas {lineas.length} partes pasan a Liquidada y ya no se editan. ¿Seguimos?
+                Al confirmar, {lineas.length === 1 ? "esta parte pasa a Liquidada y ya no se edita" : `estas ${lineas.length} partes pasan a Liquidada y ya no se editan`}. ¿Seguimos?
               </p>
               <Boton onClick={confirmar}>Sí, confirmar</Boton>
               <Boton variante="secundario" onClick={() => setConfirmando(false)}>

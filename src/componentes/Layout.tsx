@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useTienda } from "@/estado/Tienda";
 import type { Rol } from "@/dominio/tipos";
+import { CopiaDatos } from "./CopiaDatos";
 
 export const NOMBRE_ROL: Record<Rol, string> = {
   cliente: "Cliente",
@@ -40,13 +41,14 @@ function menuPara(rol: Rol, enCarrito: number): Item[] {
         { a: "/admin/proveedores", texto: "Proveedores" },
         { a: "/admin/comisiones", texto: "Comisiones" },
         { a: "/admin/historial", texto: "Historial" },
-        { a: "/admin/respaldo", texto: "Respaldo" },
+        { a: "/admin/ajustes", texto: "Ajustes" },
       ];
   }
 }
 
 export function Layout() {
   const { actor, carrito, falloSimulado, simularFallo, carga } = useTienda();
+  const { pathname } = useLocation();
   const menu = actor ? menuPara(actor.rol, carrito.length) : [];
   const errorAlAbrir = carga.tipo !== "danado" ? carga.error : null;
   return (
@@ -105,15 +107,19 @@ export function Layout() {
       {errorAlAbrir && (
         <div role="alert" className="border-b border-terracota bg-terracota/15 px-4 py-2 text-sm">
           <p className="mx-auto max-w-5xl">
-            <strong className="text-ladrillo">Los datos de ejemplo no se pudieron guardar en este navegador.</strong> Podés usar la app, pero lo que hagas puede no quedar guardado. {errorAlAbrir}
+            <strong className="text-ladrillo">Este navegador no deja guardar datos: localStorage está bloqueado o lleno.</strong> Podés recorrer la app, pero ningún cambio va a quedar guardado. Permití que este sitio guarde datos (cookies y datos de sitios) o liberá espacio, y recargá la página.
           </p>
         </div>
       )}
       <main id="contenido" className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
         <Outlet />
       </main>
-      <footer className="border-t border-monte/10 px-4 py-4 text-center text-xs text-piedra">
-        Demo con datos sintéticos guardados solo en este navegador. Acceso local sin verificación de identidad.
+      <footer className="border-t border-monte/10 py-4 text-piedra">
+        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4">
+          <p className="text-xs">Demo con datos sintéticos guardados solo en este navegador. Acceso local sin verificación de identidad.</p>
+          {/* La key lo reinicia al cambiar de pantalla: sus avisos no quedan viejos. */}
+          <CopiaDatos key={pathname} />
+        </div>
       </footer>
     </div>
   );

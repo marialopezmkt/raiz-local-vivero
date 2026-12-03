@@ -162,7 +162,8 @@ export function crearSemilla(ahora: Instante): EstadoV2 {
       ...l,
       fechaServicio: OFERTAS.find((o) => o.id === l.ofertaId)!.tipo === "servicio" ? fechaServicio : null,
     }));
-    const cliente = CLIENTES[i % CLIENTES.length];
+    // Los últimos 10 (los casos que recorre el README) son de los cinco primeros clientes; el resto se reparte entre los 18.
+    const cliente = CLIENTES[i % (i < 40 ? CLIENTES.length : 5)];
     const res = aplicar(
       "crearPedido",
       { entidad: "pedido", id: "nuevo" },

@@ -45,6 +45,36 @@ Archivo: [`tipos.ts`](src/dominio/tipos.ts).
 para detectar que alguien decidió mirando datos viejos. La *versión* de una parte sube solo cuando
 una reasignación reemplaza su proveedor y sus líneas; la de una oferta, cuando cambia el precio.
 
+### Formato de los ids
+
+Los ids no se reutilizan. Los que crea la app siguen la numeración de los que ya existen.
+
+| Registro | Formato | Ejemplo |
+|---|---|---|
+| Pedido | `ped-` + número visible | `ped-41` |
+| Parte | `par-` + pedido + orden | `par-41-2` |
+| Línea | `lin-` + pedido + orden | `lin-41-1` |
+| Propuesta, liquidación, ajuste, ingreso de stock y evento | `prop-`, `liq-`, `aj-`, `ing-` o `ev-` + número | `liq-3` |
+| Proveedor y oferta | Nombre corto en los de prueba, número en los nuevos | `prov-nativas`, `of-1` |
+| Cliente | `cli-` + nombre corto | `cli-carla` |
+| Actor | `act-` + el id del cliente o proveedor que representa; los del vivero, su rol | `act-cli-carla`, `act-ventas` |
+| Comando | `op-` + momento + azar, creado antes de enviarlo para poder reintentar con el mismo. Los seis de los datos de prueba son `cmd-semilla-` + número | `op-mx6orxz8-j3i551` |
+
+### Reglas que nunca se rompen
+
+1. Cada pedido tiene una parte por proveedor al confirmarse, y su total es la suma de las partes que se
+   cobran más el despacho.
+2. El stock disponible nunca queda por debajo de cero y ninguna semana pasa su cupo: una operación que lo
+   causaría se rechaza.
+3. El precio, la versión y la comisión de una línea no cambian. Un reemplazo crea una versión nueva de la
+   parte y guarda la anterior.
+4. Una parte está en una sola liquidación, como mucho. Liquidada y Cancelada son finales.
+5. Lo propio del vivero lleva 0% de comisión y no se liquida.
+6. Quien crea una propuesta no la decide.
+7. Un id de comando produce un solo efecto.
+8. Una operación se aplica completa, con la revisión global + 1 y al menos un evento, o no cambia nada.
+9. Todos los ids son únicos y todas las referencias existen. Una copia que no lo cumple se rechaza entera.
+
 ## 2. Unidades
 
 Archivos: [`dinero.ts`](src/dominio/dinero.ts), [`reloj.ts`](src/dominio/reloj.ts).
@@ -220,7 +250,7 @@ copia se descarta: no cambian el stock, los estados, la revisión ni el historia
 | `guardado-fallido` | El navegador no pudo guardar. El formulario queda como estaba y «Reintentar» usa el mismo id |
 
 Una operación rechazada no genera eventos y no se agrega al registro de comandos. La única que
-aparece en Historial es la de los datos de ejemplo, que el encargo pide mostrar.
+aparece en Historial es la de los datos de prueba, que el encargo pide mostrar.
 
 **Ejemplo: confirmar una parte con 2 quillayes.**
 

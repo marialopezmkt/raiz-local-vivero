@@ -941,7 +941,7 @@ const confirmarLiquidacion: Manejador = (e, cmd, actor) => {
   if (vistas.length !== actuales.length || vistas.some((id, i) => id !== actuales[i]))
     return rechazo(
       "revision-desactualizada",
-      `La liquidación cambió mientras la mirabas: ahora entran ${actuales.length} partes y vos viste ${vistas.length}. Revisala de nuevo.`,
+      `La liquidación cambió mientras la mirabas: vos viste partes: ${vistas.length}; ahora entran: ${actuales.length}. Revisala de nuevo.`,
     );
   const totales = sumarLineas(lineas);
   const numero = siguiente(e.liquidaciones.map((l) => String(l.numero)), "");
@@ -953,7 +953,7 @@ const confirmarLiquidacion: Manejador = (e, cmd, actor) => {
       tipo: "LiquidacionConfirmada",
       estadoAnterior: null,
       estadoNuevo: "Cerrada",
-      efecto: `${proveedor.nombre}, ${nombrePeriodo(periodo)}: ${lineas.length} partes, bruto ${formatearCLP(totales.bruto)} − comisión ${formatearCLP(totales.comision)} = neto ${formatearCLP(totales.neto)}.`,
+      efecto: `${proveedor.nombre}, ${nombrePeriodo(periodo)}: ${lineas.length} ${lineas.length === 1 ? "parte" : "partes"}, bruto ${formatearCLP(totales.bruto)} − comisión ${formatearCLP(totales.comision)} = neto ${formatearCLP(totales.neto)}.`,
       motivo: null,
       montos: { bruto: totales.bruto, comision: totales.comision },
     },

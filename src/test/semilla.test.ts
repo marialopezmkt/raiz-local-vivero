@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { aplicarComando } from "@/dominio/comandos";
 import { conciliarLiquidacion, conciliarPanel, reconstruirPedido } from "@/dominio/conciliacion";
-import { resumenVentas, serieMensual, SIN_FILTRO } from "@/dominio/metricas";
+import { resumenVentas, serieMensual, SIN_FILTRO, TODOS_LOS_ESTADOS } from "@/dominio/metricas";
 import { problemasV2 } from "@/dominio/persistencia";
 import { periodoDe } from "@/dominio/reloj";
 import { stockDe } from "@/dominio/reglas";
@@ -36,6 +36,14 @@ describe("semilla: datos de arranque del encargo", () => {
     expect(contar("Confirmada")).toBeGreaterThanOrEqual(8);
     expect(contar("Entregada") + contar("Realizada")).toBeGreaterThanOrEqual(25);
     expect(e.liquidaciones).toHaveLength(3);
+  });
+
+  it("tiene el vivero y 5 proveedores asociados, las 14 ofertas y 18 clientes, todos con pedidos", () => {
+    expect(e.proveedores.map((p) => p.esPropio)).toEqual([true, false, false, false, false, false]);
+    expect(e.ofertas).toHaveLength(14);
+    expect(new Set(e.clientes.map((c) => c.rut)).size).toBe(18);
+    expect(new Set(e.pedidos.map((p) => p.clienteId)).size).toBe(18);
+    for (const estado of TODOS_LOS_ESTADOS) expect(contar(estado), estado).toBeGreaterThan(0);
   });
 
   it("deja el quillay con 2 y el resto con el stock del catálogo", () => {

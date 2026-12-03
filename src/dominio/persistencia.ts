@@ -30,22 +30,25 @@ export interface Adaptador {
   escribir(clave: string, valor: string): void;
 }
 
-/** Adaptador de localStorage con una herramienta de prueba: hacer fallar el próximo guardado. */
+/**
+ * Adaptador de localStorage con una herramienta de prueba: hacer fallar el próximo guardado.
+ * Si el navegador bloquea localStorage, con solo nombrarlo lanza un error: se pide recién al leer o escribir.
+ */
 export interface AdaptadorLocal extends Adaptador {
   simularFalloProximo(activo: boolean): void;
   falloSimuladoActivo(): boolean;
 }
 
-export function crearAdaptadorLocal(almacen: Storage = window.localStorage): AdaptadorLocal {
+export function crearAdaptadorLocal(almacen: () => Storage = () => window.localStorage): AdaptadorLocal {
   let fallarProximo = false;
   return {
-    leer: (clave) => almacen.getItem(clave),
+    leer: (clave) => almacen().getItem(clave),
     escribir(clave, valor) {
       if (fallarProximo) {
         fallarProximo = false;
         throw new Error("Fallo simulado del guardado (herramienta de prueba).");
       }
-      almacen.setItem(clave, valor);
+      almacen().setItem(clave, valor);
     },
     simularFalloProximo(activo) {
       fallarProximo = activo;
@@ -291,9 +294,15 @@ export type Carga =
  * Al abrir la app: si la clave no existe, carga la semilla y la guarda. Si existe y es
  * válida, la usa (migrando v1 si hace falta, y guardando la versión migrada recién
  * después de validarla). Si existe y está dañada, NO la pisa ni recarga la semilla.
+ * Si el navegador no deja leer, muestra la semilla sin guardarla y avisa.
  */
 export function cargar(adaptador: Adaptador, semilla: () => EstadoV2): Carga {
-  const texto = adaptador.leer(CLAVE_APP);
+  let texto: string | null;
+  try {
+    texto = adaptador.leer(CLAVE_APP);
+  } catch (err) {
+    return { tipo: "semilla", estado: semilla(), error: mensajeError(err) };
+  }
   if (texto === null) {
     const estado = semilla();
     const g = guardar(adaptador, estado);
@@ -325,12 +334,18 @@ export type Ejecucion = Aplicacion & { error: string | null };
  */
 export function ejecutar(enMemoria: EstadoV2, cmd: Comando, adaptador: Adaptador): Ejecucion {
   // Lo guardado es la verdad: si otra pestaña escribió (o se restauró una copia), se trabaja sobre eso.
-  const guardado = leerGuardado(adaptador);
+  const fallo = (estado: EstadoV2, error: string): Ejecucion => ({ estado, resultado: { ok: false, codigo: "guardado-fallido", mensaje: error }, repetido: false, error });
+  let guardado: EstadoV2 | null;
+  try {
+    guardado = leerGuardado(adaptador);
+  } catch (err) {
+    return fallo(enMemoria, mensajeError(err));
+  }
   const base = guardado && guardado.revision !== enMemoria.revision ? guardado : enMemoria;
   const r = aplicarComando(base, cmd);
   if (!r.resultado.ok || r.repetido) return { ...r, error: null };
   const g = guardar(adaptador, r.estado);
-  if (!g.ok) return { estado: base, resultado: { ok: false, codigo: "guardado-fallido", mensaje: g.error }, repetido: false, error: g.error };
+  if (!g.ok) return fallo(base, g.error);
   return { ...r, error: null };
 }
 

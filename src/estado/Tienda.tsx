@@ -35,6 +35,24 @@ const Contexto = createContext<ValorTienda | null>(null);
 const CLAVE_SESION = `${CLAVE_APP}:rol`;
 const CLAVE_CARRITO = `${CLAVE_APP}:carrito`;
 
+/** Rol y carrito son de la pestaña. Si el navegador bloquea el guardado, siguen en memoria. */
+const sesion = {
+  leer(clave: string): string | null {
+    try {
+      return sessionStorage.getItem(clave);
+    } catch {
+      return null;
+    }
+  },
+  escribir(clave: string, valor: string) {
+    try {
+      sessionStorage.setItem(clave, valor);
+    } catch {
+      // Sigue en memoria.
+    }
+  },
+};
+
 export function TiendaProvider({ children, adaptador: adaptadorInicial }: { children: ReactNode; adaptador?: AdaptadorLocal }) {
   const adaptador = useMemo(() => adaptadorInicial ?? crearAdaptadorLocal(), [adaptadorInicial]);
   const [carga, setCarga] = useState<Carga>(() => cargar(adaptador, () => crearSemilla(relojSistema())));
@@ -43,21 +61,17 @@ export function TiendaProvider({ children, adaptador: adaptadorInicial }: { chil
   useEffect(() => {
     estadoRef.current = estado;
   }, [estado]);
-  const [actorId, setActorId] = useState<string | null>(() => sessionStorage.getItem(CLAVE_SESION));
+  const [actorId, setActorId] = useState<string | null>(() => sesion.leer(CLAVE_SESION));
   const [carrito, setCarrito] = useState<LineaCarrito[]>(() => {
     try {
-      return JSON.parse(sessionStorage.getItem(CLAVE_CARRITO) ?? "[]") as LineaCarrito[];
+      return JSON.parse(sesion.leer(CLAVE_CARRITO) ?? "[]") as LineaCarrito[];
     } catch {
       return [];
     }
   });
   // El carrito es un borrador de la pestaña: sobrevive a una recarga, pero no es dato del negocio.
   useEffect(() => {
-    try {
-      sessionStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito));
-    } catch {
-      // Si no se puede guardar el borrador, sigue en memoria.
-    }
+    sesion.escribir(CLAVE_CARRITO, JSON.stringify(carrito));
   }, [carrito]);
 
   // Si otra pestaña guarda, se toma lo último guardado.
@@ -72,8 +86,7 @@ export function TiendaProvider({ children, adaptador: adaptadorInicial }: { chil
   }, []);
 
   const elegirActor = useCallback((id: string | null) => {
-    if (id) sessionStorage.setItem(CLAVE_SESION, id);
-    else sessionStorage.removeItem(CLAVE_SESION);
+    sesion.escribir(CLAVE_SESION, id ?? "");
     setActorId(id);
     setCarrito([]);
   }, []);

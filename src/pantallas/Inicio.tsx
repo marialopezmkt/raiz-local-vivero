@@ -19,6 +19,8 @@ const DESTINO: Record<Rol, string> = {
 };
 
 const ROLES: Rol[] = ["cliente", "proveedor", "ventas", "admin"];
+/** Los clientes son 18: se ven los primeros y el resto queda plegado. */
+const CLIENTES_A_LA_VISTA = 5;
 
 export function Inicio() {
   const { elegirActor, actor } = useTienda();
@@ -29,6 +31,22 @@ export function Inicio() {
     elegirActor(a.id);
     navegar(DESTINO[a.rol]);
   };
+
+  const boton = (a: Actor) => (
+    <li key={a.id}>
+      <button
+        type="button"
+        onClick={() => entrar(a)}
+        aria-pressed={actor?.id === a.id}
+        className={`flex min-h-11 w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm font-semibold ${
+          actor?.id === a.id ? "border-salvia bg-salvia/15 text-monte" : "border-monte/20 bg-white hover:border-salvia"
+        }`}
+      >
+        <span>{a.nombre}</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </li>
+  );
 
   return (
     <div>
@@ -50,27 +68,19 @@ export function Inicio() {
       <div className="grid gap-4 sm:grid-cols-2">
         {ROLES.map((rol) => {
           const actores = entidades.actores.filter((a) => a.rol === rol);
+          const aLaVista = rol === "cliente" ? CLIENTES_A_LA_VISTA : actores.length;
+          const resto = actores.slice(aLaVista);
           return (
             <Ficha key={rol}>
               <h3 className="text-lg font-semibold">{NOMBRE_ROL[rol]}</h3>
               <p className="mt-1 text-sm text-piedra">{DESCRIPCION[rol]}</p>
-              <ul className="mt-3 flex flex-col gap-2">
-                {actores.map((a) => (
-                  <li key={a.id}>
-                    <button
-                      type="button"
-                      onClick={() => entrar(a)}
-                      aria-pressed={actor?.id === a.id}
-                      className={`flex min-h-11 w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm font-semibold ${
-                        actor?.id === a.id ? "border-salvia bg-salvia/15 text-monte" : "border-monte/20 bg-white hover:border-salvia"
-                      }`}
-                    >
-                      <span>{a.nombre}</span>
-                      <span aria-hidden="true">→</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <ul className="mt-3 flex flex-col gap-2">{actores.slice(0, aLaVista).map(boton)}</ul>
+              {resto.length > 0 && (
+                <details className="mt-2">
+                  <summary className="cursor-pointer py-3 text-sm font-semibold text-monte">Ver los otros {resto.length} clientes</summary>
+                  <ul className="mt-2 flex flex-col gap-2">{resto.map(boton)}</ul>
+                </details>
+              )}
             </Ficha>
           );
         })}

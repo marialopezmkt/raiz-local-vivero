@@ -1,11 +1,16 @@
 // Consultas de lectura que usan varias pantallas.
 import { fechaMinimaServicio, cupoDe, stockDe } from "@/dominio/reglas";
-import type { Entidades, Instante, Oferta } from "@/dominio/tipos";
+import type { Entidades, EstadoV2, Instante, Oferta } from "@/dominio/tipos";
 
 export const nombreProveedor = (e: Entidades, id: string) => e.proveedores.find((p) => p.id === id)?.nombre ?? id;
 export const nombreCliente = (e: Entidades, id: string) => e.clientes.find((c) => c.id === id)?.nombre ?? id;
 export const nombreActor = (e: Entidades, id: string | null) => (id ? (e.actores.find((a) => a.id === id)?.nombre ?? id) : "");
 export const esPropio = (e: Entidades, proveedorId: string) => e.proveedores.find((p) => p.id === proveedorId)?.esPropio ?? false;
+
+export function describirDatos(estado: EstadoV2): string {
+  const e = estado.entidades;
+  return `${e.pedidos.length} pedidos, ${e.partes.length} partes, ${e.liquidaciones.length} liquidaciones, ${estado.comandos.length} comandos`;
+}
 
 export interface Disponibilidad {
   agotada: boolean;

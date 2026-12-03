@@ -14,6 +14,22 @@ con la comisión ya descontada y mira las métricas.
 entidades, relaciones, estados, unidades, reglas de cálculo, por qué una operación se acepta o falla
 y «proveedor y comisión congelados».
 
+**En este README:**
+[Arrancarlo](#cómo-arrancarlo-en-tu-computadora) ·
+[Acceso y clave](#acceso-roles-y-clave-del-panel) ·
+[Cómo se reparte, se cobra y se liquida](#cómo-se-reparte-se-cobra-y-se-liquida-un-pedido) ·
+[Datos sintéticos](#cómo-se-preparan-los-datos-sintéticos) ·
+[RUT](#validación-del-rut) ·
+[Recorrido de demostración](#recorrido-de-demostración-por-etapas) ·
+[Conciliación de un caso](#conciliación-manual-de-un-caso-completo) ·
+[Criterios de aceptación](#cómo-comprobar-los-criterios-de-aceptación) ·
+[Decisiones](#decisiones-tomadas-donde-el-encargo-no-lo-dice-o-se-contradice) ·
+[Limitaciones](#limitaciones-de-la-demo) ·
+[Pruebas y resultados](#pruebas-y-resultados-observados)
+
+> **Si ya habías abierto una versión anterior en este navegador**, la app conserva esos datos. Para ver los
+> 18 clientes y todos los estados, entrá como Ana Reyes → Ajustes → **«Restaurar datos de prueba»**.
+
 ## Cómo arrancarlo en tu computadora
 
 Hace falta [Node.js](https://nodejs.org/) 20 o superior.
@@ -46,17 +62,41 @@ entrar con cualquier rol. La pantalla de inicio y el pie de página lo dicen.
 
 | Rol | Personas de prueba | Qué hace |
 |---|---|---|
-| Cliente | Carla Fuentes, Diego Morales, Paula Soto, Tomás Herrera, Inés Vergara | Catálogo, carrito, sus pedidos, cancelar partes no confirmadas, compartir el resumen, aceptar o rechazar reasignaciones |
+| Cliente | Carla Fuentes, Diego Morales, Paula Soto, Tomás Herrera, Inés Vergara y 13 más | Catálogo, carrito, sus pedidos, cancelar partes no confirmadas, compartir el resumen, aceptar o rechazar reasignaciones |
 | Proveedor | uno por cada proveedor de ejemplo | Confirmar o rechazar sus partes, marcarlas Listas o Realizadas, agregar y pausar ofertas, mantener precios, stock y cupos |
 | Ventas | Beto Díaz | Pedidos, pagos, entregas, reasignar partes rechazadas |
-| Administración | Ana Reyes y Rocío Vidal | Todo lo anterior, más métricas, liquidaciones, ajustes, proveedores, comisiones, historial y respaldo |
+| Administración | Ana Reyes y Rocío Vidal | Todo lo anterior, más métricas, liquidaciones y sus correcciones, proveedores, comisiones, historial y ajustes de la app |
 
 Hay dos personas de Administración porque **quien propone un ajuste no puede autorizarlo**.
 
 **La única «clave» de la app es la de localStorage:** todo se guarda en la clave
 `raiz-local-vivero`. Para cambiarla, editá la constante `CLAVE_APP` en
 [`src/dominio/persistencia.ts`](src/dominio/persistencia.ts) y volvé a compilar: la app arranca
-con datos de ejemplo nuevos en la clave nueva, sin borrar los de la anterior.
+con datos de prueba nuevos en la clave nueva, sin borrar los de la anterior.
+
+**Por qué no verifica la identidad:** no hay servidor que pueda comprobar quién entra. Una contraseña
+guardada en el navegador se podría leer o saltear, y daría una seguridad que no existe. El selector sirve
+para recorrer la demo desde cada rol. Las reglas igual se controlan en el motor: un proveedor no puede
+confirmar la parte de otro aunque se arme la operación a mano.
+
+## Cómo se reparte, se cobra y se liquida un pedido
+
+- **Cómo se divide en partes.** Al confirmar, la app agrupa las líneas del carrito por el proveedor de cada
+  oferta y crea **una parte por proveedor**. 10 lavandas (vivero), 6 quillayes (productor de nativas) y una
+  instalación de riego (técnico) son 3 partes. Cada proveedor confirma o rechaza la suya sin afectar a las
+  demás. El total es la suma de las partes más el despacho.
+- **Cómo se calcula la comisión.** Cada línea guarda el porcentaje de la categoría de su oferta en el momento
+  del pedido: plantas 18%, insumos y sustratos 12%, servicios 15%. Comisión = cantidad × precio × porcentaje,
+  redondeada al peso. La de la parte es la suma de sus líneas. Lo propio del vivero lleva 0%. Si después
+  cambia un porcentaje, los pedidos hechos conservan el suyo.
+- **Qué entra en una liquidación.** Las partes de un proveedor asociado que quedaron **Entregadas o
+  Realizadas en el mes elegido**, de pedidos **pagados** y no cancelados. Se paga lo vendido menos la
+  comisión. Al confirmarla, esas partes pasan a Liquidada: no se editan ni vuelven a entrar. Un error se
+  corrige con un ajuste vinculado que autoriza otra persona.
+- **Qué pasa con una parte rechazada.** Deja de cobrarse y, si había reservado stock o cupo, lo devuelve. El
+  resto del pedido sigue. Ventas puede proponer otra oferta de la misma categoría, de otro proveedor; la
+  clienta ve el cambio de plazo y de precio, y decide. Si acepta, la parte vuelve a Pendiente con el
+  proveedor nuevo y la versión anterior queda guardada. Si no, sigue rechazada.
 
 ## Qué está simulado y qué no
 
@@ -64,9 +104,9 @@ con datos de ejemplo nuevos en la clave nueva, sin borrar los de la anterior.
 nada, no se envían correos ni mensajes, no hay mapas ni IA, y no se contacta a nadie. «Compartir por
 WhatsApp» es un enlace común: abre WhatsApp con el texto escrito y lo manda la persona, si quiere.
 
-- Los datos del negocio se guardan **solo en el localStorage de este navegador**, en una
-  instantánea versionada (`schemaVersion: 2`, revisión, entidades, eventos y comandos aplicados).
-  Primero se guarda y recién después se muestra el éxito.
+- Los datos del negocio se guardan **solo en el localStorage de este navegador**, en la clave propia
+  `raiz-local-vivero`, como una instantánea versionada (`schemaVersion: 2`, revisión, entidades, eventos y
+  comandos aplicados). Primero se guarda y recién después se muestra el éxito.
 - El carrito es un borrador de la pestaña (`sessionStorage`): sobrevive a una recarga, pero no es
   dato del negocio.
 - El pago de la clienta se marca a mano (Ventas → pedido → «Marcar como pagado»).
@@ -79,7 +119,8 @@ WhatsApp» es un enlace común: abre WhatsApp con el texto escrito y lo manda la
 ## Cómo se preparan los datos sintéticos
 
 La primera vez que se abre la app (si no existe la clave `raiz-local-vivero`) se arma la
-semilla en [`src/dominio/semilla.ts`](src/dominio/semilla.ts):
+semilla en [`src/dominio/semilla.ts`](src/dominio/semilla.ts), con el vivero propio, 5 proveedores
+asociados, las 14 ofertas y **18 clientes**:
 
 1. Se crean **50 pedidos** de los últimos ~6 meses pasando por **el mismo motor de comandos que
    usa la app**, así todo queda coherente (partes, stock, cupos, correlativos e historial). Las
@@ -93,6 +134,18 @@ semilla en [`src/dominio/semilla.ts`](src/dominio/semilla.ts):
    además **1 comando rechazado** (un pedido de 3 quillayes cuando quedan 2), sin evento de dominio.
 4. Del registro de comandos quedan solo esos 6, con sus eventos: explican los antecedentes del
    estado inicial y **no se vuelven a ejecutar al cargar**.
+
+### Cómo reemplazarlos
+
+| Para | Qué hacer |
+|---|---|
+| Cambiar proveedores, ofertas, precios, stock, clientes, comisiones o sedes | Editar las listas de [`src/dominio/catalogo.ts`](src/dominio/catalogo.ts). Cada id tiene que ser único y cada RUT, válido |
+| Cambiar los pedidos de ejemplo | Editar en [`src/dominio/semilla.ts`](src/dominio/semilla.ts) las plantillas de pedidos, los rechazos y los casos especiales del principio |
+| Cargar otros datos sin tocar el código | «Exportar copia JSON» en el pie, editar el archivo y elegirlo en «Restaurar una copia…» |
+
+Después de editar el código, `npm run verificar` avisa si quedó una referencia rota o un RUT inválido, y
+«Restaurar datos de prueba» carga lo nuevo. Si cambian las cantidades, hay que actualizar también los
+números que esperan las pruebas. Solo van datos inventados.
 
 ### Valores de partida (iguales sin importar el día en que se abra)
 
@@ -145,26 +198,85 @@ nombre, rubro, correo y comuna. Con cada RUT:
 | `77.444.555-2` | «El RUT 77.444.555-2 ya es de Técnico de riego.» |
 | `11.111.111-1` | Se guarda. El proveedor aparece en la lista y en el selector del inicio |
 
-**Cómo comprobarlo en una copia:** entrar como Ana → Respaldo → «Descargar respaldo (JSON)». Abrir el archivo con un
-editor de texto, cambiar `15.234.567-4` por `15.234.567-5` y guardarlo. En «Restaurar una copia», elegir
+**Cómo comprobarlo en una copia:** en el pie de cualquier pantalla, «Exportar copia JSON». Abrir el archivo con un
+editor de texto, cambiar `15.234.567-4` por `15.234.567-5` y guardarlo. En «Restaurar una copia…», elegir
 ese archivo: aparece «Esta copia no se puede restaurar. No se cambió nada» y el motivo, «El cliente
 cli-carla tiene un RUT inválido: «15.234.567-5»». Las pruebas están en
 [`src/test/rut.test.ts`](src/test/rut.test.ts),
 [`src/test/proveedores.test.ts`](src/test/proveedores.test.ts) y
 [`src/test/persistencia.test.ts`](src/test/persistencia.test.ts).
 
-## Cómo reiniciar los datos de ejemplo
+## Cómo restaurar los datos de prueba
 
-- Desde la app: **Administración → Respaldo → «Reiniciar datos de ejemplo»** (pide confirmación).
+- Desde la app: **Administración → Ajustes → «Restaurar datos de prueba»** (pide confirmación). Reemplaza
+  solo lo que guardó esta app; no toca los datos de otras páginas.
 - O desde la consola del navegador (F12 → Console):
   ```js
   localStorage.removeItem("raiz-local-vivero");
   ```
   y recargar la página.
 
+## Recorrido de demostración por etapas
+
+Lleva unos 10 minutos, con los datos de prueba recién restaurados. Sigue el caso resuelto del encargo de
+punta a punta.
+
+| Etapa | Quién | Qué hacer | Qué se ve |
+|---|---|---|---|
+| 1. Reponer | Productor de nativas del secano | Mis ofertas → Quillay → Cantidad `4`, motivo «Reposición» → «Registrar movimiento de stock» | Disponible pasa de 2 a 6 |
+| 2. Pedir | Carla Fuentes | Catálogo: 10 lavandas, 6 quillayes y 1 instalación de riego → Carrito → Despacho a O'Higgins, comuna y dirección → «Confirmar pedido» | Pedido N.º 51, **3 partes**, total **$219.400 CLP**, despacho gratis |
+| 3. Confirmar | Vivero propio, Productor de nativas y Técnico de riego | Mis partes → Pendientes → pedido N.º 51 → «Confirmar» | Las 3 partes Confirmadas. En el catálogo, el quillay pasa a «Sin stock» y la lavanda baja a 110 |
+| 4. Cumplir | Vivero y nativas: «Marcar lista». Técnico: «Marcar realizada». Beto Díaz (Ventas): «Marcar entregada» en las dos Listas y «Marcar como pagado» | Pestaña Confirmadas; Pedidos → N.º 51 | Pedido **Completo** y Pagado |
+| 5. Liquidar | Ana Reyes | Liquidaciones → Productor de nativas y el **mes actual** (al abrir está elegido el anterior) → «Confirmar liquidación» → «Sí, confirmar». Después, lo mismo con Técnico de riego | La parte de nativas figura con neto **$73.308** y la del técnico con **$72.250**. Las dos pasan a Liquidada |
+| 6. Controlar | Ana Reyes | Métricas | «✓ Venta, comisión y partes por estado coinciden…» |
+| 7. Reasignar | Carla Fuentes | Mis pedidos → N.º 41 → revisar la propuesta → «Aceptar el cambio» | La parte pasa a versión 2 con otro proveedor, y la anterior queda en «Versiones anteriores» |
+| 8. Congelar | Ana Reyes | Ofertas → Técnico de riego → Instalación → precio `95000`. Después, Pedidos → N.º 41 | El pedido hecho sigue en $85.000 y dice «Precio congelado» |
+| 9. Recuperar | Cualquiera | En el pie: «Exportar copia JSON» y después «Restaurar una copia…» con ese archivo | Dice qué trae y pide confirmar antes de reemplazar |
+
+## Conciliación manual de un caso completo
+
+Es el pedido N.º 51 del recorrido. Cada cuenta se puede hacer a mano y comparar con la pantalla indicada.
+
+**1. Del carrito al total** (Mis pedidos → N.º 51 → «Total del pedido»)
+
+| Parte | Cuenta | Bruto |
+|---|---|---|
+| Vivero propio | 10 × $4.500 | $45.000 |
+| Productor de nativas | 6 × $14.900 | $89.400 |
+| Técnico de riego | 1 × $85.000 | $85.000 |
+| Suma de las partes | 45.000 + 89.400 + 85.000 | $219.400 |
+| Despacho | $219.400 llega a $100.000: gratis | $0 |
+| **Total** | | **$219.400** |
+
+**2. De cada parte a su neto** (Ventas → Pedidos → N.º 51)
+
+| Parte | Comisión | Neto para el proveedor |
+|---|---|---|
+| Vivero propio | 0% = $0 | $45.000, que quedan en el vivero: no se liquida |
+| Productor de nativas | $89.400 × 18% = $16.092 | 89.400 − 16.092 = **$73.308** |
+| Técnico de riego | $85.000 × 15% = $12.750 | 85.000 − 12.750 = **$72.250** |
+
+**3. Reparto del dinero:** lo que paga la clienta tiene que ser igual a lo que queda en cada lado.
+
+| Destino | Monto |
+|---|---|
+| Vivero: venta propia $45.000 + comisiones $16.092 + $12.750 | $73.842 |
+| Productor de nativas | $73.308 |
+| Técnico de riego | $72.250 |
+| **Suma = total del pedido** | **$219.400** ✓ |
+
+**4. Contra la liquidación y el CSV** (Ana → Liquidaciones → abrir la recién cerrada): la fila del pedido
+N.º 51 trae el mismo bruto, comisión y neto que el paso 2. Si ese mes había otras partes del proveedor,
+también figuran: la suma de las filas da el total de la ficha y la fila «Total» del CSV. La pantalla lo
+controla en «Conciliación».
+
+**5. Contra las métricas:** con los datos de prueba recién restaurados, la venta total es $4.959.900 y la
+comisión $591.702. Al confirmar las tres partes pasan a $5.179.300 (+ $219.400) y $620.544 (+ $28.842).
+Cumplir y liquidar no las cambia.
+
 ## Cómo comprobar los criterios de aceptación
 
-Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio → elegir a X (o
+Partiendo de los datos de prueba recién cargados. «Entrar como X» = inicio → elegir a X (o
 «Cambiar rol» arriba a la derecha).
 
 1. **Una parte por proveedor; total = partes + despacho.** Entrar como Carla → Catálogo →
@@ -198,9 +310,9 @@ Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio �
    de la **misma categoría** y compara disponibilidad, plazo y total antes de enviarla.
 5. **Solo entran partes Entregadas o Realizadas de pedidos pagados; una liquidada no vuelve a
    entrar.** Como Ana → Liquidaciones → elegir proveedor y mes: la lista muestra solo esas partes.
-   Si en ese mes hay partes entregadas de pedidos sin pagar (la semilla tiene dos: N.º 13 y
-   N.º 31), aparecen en el cuadro «No entran» con el motivo «El pedido todavía no está pagado».
-   «Confirmar liquidación» → las partes pasan a **Liquidada**. Al volver a elegir el mismo
+   Si en ese mes hay partes entregadas de pedidos sin pagar (la semilla tiene dos: N.º 13, con
+   nativas y cuadrilla, y N.º 31, con suculentas; el mes depende del día en que se cargó), aparecen en el cuadro «No entran» con el motivo «El pedido todavía no está pagado».
+   «Confirmar liquidación» → «Sí, confirmar» → las partes pasan a **Liquidada**. Al volver a elegir el mismo
    proveedor y mes: «no tiene partes para liquidar».
 6. **Despacho.** En el carrito: retiro en sede = gratis. Despacho con menos de $100.000 CLP:
    O'Higgins $8.000, Región Metropolitana $15.000, resto del país $25.000 (debajo de las opciones
@@ -234,12 +346,12 @@ Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio �
     una parte sin escribir el motivo → «No se guardó. Contanos por qué rechazás la parte.» y la
     parte sigue igual; o, con el quillay en «Sin stock», confirmar otra parte de quillay → «No se
     puede confirmar. Quillay: sin stock.»
-13. **Fallo de guardado, migración y copia inválida.** Como Ana → Respaldo → tildar «Simular
+13. **Fallo de guardado, migración y copia inválida.** Como Ana → Ajustes → tildar «Simular
     fallo del próximo guardado» (aparece un aviso arriba en todas las pantallas). Cambiar de rol
     a una clienta (sin recargar), armar un carrito y confirmar: **«No se guardó… No se perdió
     nada»**, el carrito queda intacto, y «Reintentar» guarda **una sola vez** (Historial: un solo
     comando). El fallo simulado vive en la memoria de la pestaña: se pierde si se recarga.
-    *Migración:* Respaldo → «Descargar copia v1» → «Elegir archivo…» con esa copia → dice
+    *Migración:* Ajustes → «Descargar copia v1» → en el pie, «Restaurar una copia…» con esa copia → dice
     «Formato v1: se va a migrar a v2… conservando ids y cantidades» → «Sí, restaurar» → mismos
     pedidos e ids, revisión 1. *Copia inválida:* «Descargar copia inválida» → elegirla → «Esta
     copia no se puede restaurar. No se cambió nada» con el motivo (una referencia inexistente). Lo
@@ -277,6 +389,12 @@ Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio �
   Confirmadas no tienen el botón.
 - **Compartir por WhatsApp.** En cualquier pedido de la clienta, «Ver el texto» muestra lo que se va a
   compartir y «Compartir por WhatsApp» lo abre ya escrito.
+- **Copia en el pie.** «Exportar copia JSON» y «Restaurar una copia…» están al pie de todas las pantallas.
+  La copia se revisa entera y, si sirve, dice qué trae y pide confirmación.
+- **Navegador que bloquea localStorage.** Bloquear los datos de este sitio (en Chrome, en
+  `chrome://settings/content/siteData`, agregar el sitio a los que no pueden guardar datos) y recargar: la app
+  abre con los datos de prueba y un aviso arriba, «Este navegador no deja guardar datos…». Cualquier cambio
+  responde «No se guardó».
 
 ## Decisiones tomadas donde el encargo no lo dice o se contradice
 
@@ -318,11 +436,29 @@ Partiendo de los datos de ejemplo recién cargados. «Entrar como X» = inicio �
   riego es de servicios (15%), pero su kit paga 12%.
 - **Venta (métricas y listados):** partes Confirmadas o posteriores de pedidos no cancelados, sin
   despacho, por mes de creación del pedido.
+- **Copia en el pie y Ajustes:** el encargo pide la copia en el pie, sin una pantalla adicional, y «Restaurar
+  datos de prueba» en ajustes. Ajustes reúne ese botón y las herramientas para probar fallos.
+- **18 clientes en el inicio:** se ven los cinco que usa este README y el resto queda en «Ver los otros 13
+  clientes», para no alargar la pantalla en el celular.
 - **Montos:** «$45.000 CLP», para que no se lean como dólares ni pesos argentinos.
 - **Pedidos de la semilla y eventos:** solo los 6 comandos del alcance reforzado tienen eventos;
   los pedidos de la semilla se informan como «sin eventos» en la reconstrucción, en vez de
   mostrarlos como coincidencia. Si una de sus partes cambia después, se compara el estado y se aclara
   que el monto viene de los datos de ejemplo.
+
+## Limitaciones de la demo
+
+- **No hay identidad ni permisos reales:** cualquiera que use el navegador entra con cualquier rol.
+- **Los datos viven en un solo navegador.** No se comparten entre computadoras ni entre personas, y se
+  pierden si se borran los datos del sitio. La copia JSON es el único respaldo.
+- **Dos pestañas del mismo navegador** se sincronizan y se controlan por revisión; dos computadoras, no.
+- **No hay cobros, devoluciones, correos ni avisos.** El pago se marca a mano. Si se cancela algo ya pagado,
+  la devolución se arregla fuera de la app.
+- **Las fechas de los datos de prueba son relativas** al día en que se cargan: los meses de las liquidaciones
+  y del gráfico cambian según cuándo se abra.
+- **El espacio es el de localStorage** (unos 5 MB). Si se llena, la app avisa y no guarda a medias.
+- **Los clientes no se pueden dar de alta desde la app:** son los 18 de prueba.
+- **El enlace de WhatsApp** necesita que la persona tenga WhatsApp o WhatsApp Web.
 
 ## Identidad visual
 
@@ -355,12 +491,30 @@ src/pantallas/   pantallas por rol
 src/test/        pruebas
 ```
 
+## Pruebas y resultados observados
+
 ```bash
-npm test
+npm test             # solo las pruebas
+npm run verificar    # borra el caché, compila y corre las pruebas
 ```
 
-Las pruebas cubren el caso resuelto exacto, despacho, anticipación con reloj fijo, stock y cupo
-semanal, proveedor y comisión congelados, idempotencia, revisión desactualizada, fallo del
-guardado con reintento, migración v1 → v2, copias inválidas, alta y edición de proveedores, RUT,
-alta y pausa de ofertas, filtros del catálogo, cancelación de partes, resumen para WhatsApp,
-liquidaciones, ajustes, «Sin datos» y la conciliación de la semilla.
+Las reglas se prueban con una fixture aislada, [`src/test/fixture.ts`](src/test/fixture.ts): el catálogo del
+encargo, sin pedidos y separado de los datos de la app, con el reloj fijo en el lunes 30/11/2026 a las 12:00
+de Santiago. El caso «proveedor y comisión congelados» se arma ahí.
+
+**Última corrida de `npm run verificar`: 02/12/2026, en Windows 11.** Compiló sin errores y pasaron **139 de
+139 pruebas** en 11 archivos, sin ninguna salteada:
+
+| Archivo | Pruebas | Qué cubre |
+|---|---|---|
+| `motor.test.ts` | 38 | Caso resuelto exacto, «proveedor y comisión congelados», stock y cupo, despacho, anticipación, comandos repetidos, revisión desactualizada, liquidaciones, ajustes y métricas |
+| `ofertas.test.ts` | 20 | Alta y pausa de ofertas, buscador y filtros |
+| `persistencia.test.ts` | 18 | Fallo del guardado con reintento, migración v1 a v2 y copias inválidas |
+| `semilla.test.ts` | 16 | Cantidades de los datos de prueba y su conciliación |
+| `proveedores.test.ts` | 13 | Alta y edición de proveedores, RUT repetido |
+| `mis-pedidos.test.ts` | 11 | Cancelación de partes y resumen para WhatsApp |
+| `rut.test.ts` | 11 | Formato y dígito verificador |
+| `catalogo.test.ts` | 6 | El catálogo es el del encargo |
+| `pie-y-bloqueo.test.tsx` | 4 | Copia desde el pie y navegador que bloquea localStorage |
+| `inicio.test.tsx` | 1 | Selector de rol y aviso de acceso local |
+| `grafico.test.ts` | 1 | Escala del gráfico |

@@ -18,7 +18,7 @@ import { Metricas } from "@/pantallas/admin/Metricas";
 import { Proveedores } from "@/pantallas/admin/Proveedores";
 import { Comisiones } from "@/pantallas/admin/Comisiones";
 import { Historial } from "@/pantallas/admin/Historial";
-import { Respaldo } from "@/pantallas/admin/Respaldo";
+import { Ajustes } from "@/pantallas/admin/Ajustes";
 
 export default function App() {
   const { estado } = useTienda();
@@ -41,7 +41,7 @@ export default function App() {
         <Route path="/admin/proveedores" element={<SoloPara roles={["admin"]}><Proveedores /></SoloPara>} />
         <Route path="/admin/comisiones" element={<SoloPara roles={["admin"]}><Comisiones /></SoloPara>} />
         <Route path="/admin/historial" element={<SoloPara roles={["admin"]}><Historial /></SoloPara>} />
-        <Route path="/admin/respaldo" element={<SoloPara roles={["admin"]}><Respaldo /></SoloPara>} />
+        <Route path="/admin/ajustes" element={<SoloPara roles={["admin"]}><Ajustes /></SoloPara>} />
         <Route
           path="*"
           element={

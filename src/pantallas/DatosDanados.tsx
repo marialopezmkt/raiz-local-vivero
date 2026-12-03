@@ -39,7 +39,7 @@ export function DatosDanados() {
         )}
         <div className="mt-4 flex flex-wrap gap-2">
           <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-salvia bg-white px-4 text-sm font-semibold text-monte focus-within:outline-3 focus-within:outline-ocre">
-            Restaurar desde un respaldo…
+            Restaurar una copia…
             <input
               type="file"
               accept="application/json,.json"
@@ -56,13 +56,13 @@ export function DatosDanados() {
           </label>
           {!confirmando ? (
             <Boton variante="peligro" onClick={() => setConfirmando(true)}>
-              Empezar de cero con los datos de ejemplo
+              Restaurar datos de prueba
             </Boton>
           ) : (
             <>
-              <p className="w-full text-sm">Se reemplaza lo guardado por esta app (solo su clave) con los datos de ejemplo. ¿Seguimos?</p>
+              <p className="w-full text-sm">Se reemplaza lo guardado por esta app (solo su clave) con los datos de prueba. ¿Seguimos?</p>
               <Boton variante="peligro" onClick={empezarDeCero}>
-                Sí, empezar de cero
+                Sí, restaurar
               </Boton>
               <Boton variante="secundario" onClick={() => setConfirmando(false)}>
                 Volver

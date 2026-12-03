@@ -101,6 +101,19 @@ export const CLIENTES: Cliente[] = [
   { id: "cli-paula", nombre: "Paula Soto", email: "paula.soto@example.com", rut: "17.456.789-1" },
   { id: "cli-tomas", nombre: "Tomás Herrera", email: "tomas.herrera@example.com", rut: "18.567.890-3" },
   { id: "cli-ines", nombre: "Inés Vergara", email: "ines.vergara@example.com", rut: "12.678.901-7" },
+  { id: "cli-marco", nombre: "Marco Riquelme", email: "marco.riquelme@example.com", rut: "13.789.012-7" },
+  { id: "cli-elena", nombre: "Elena Pizarro", email: "elena.pizarro@example.com", rut: "14.890.123-6" },
+  { id: "cli-bruno", nombre: "Bruno Cáceres", email: "bruno.caceres@example.com", rut: "19.012.345-6" },
+  { id: "cli-nora", nombre: "Nora Valdés", email: "nora.valdes@example.com", rut: "11.234.098-K" },
+  { id: "cli-ivan", nombre: "Iván Sepúlveda", email: "ivan.sepulveda@example.com", rut: "17.345.109-1" },
+  { id: "cli-lucia", nombre: "Lucía Contreras", email: "lucia.contreras@example.com", rut: "16.456.210-7" },
+  { id: "cli-andres", nombre: "Andrés Bravo", email: "andres.bravo@example.com", rut: "15.567.321-4" },
+  { id: "cli-camila", nombre: "Camila Orellana", email: "camila.orellana@example.com", rut: "18.678.432-4" },
+  { id: "cli-hugo", nombre: "Hugo Navarrete", email: "hugo.navarrete@example.com", rut: "12.789.543-0" },
+  { id: "cli-marta", nombre: "Marta Cornejo", email: "marta.cornejo@example.com", rut: "13.890.654-K" },
+  { id: "cli-felipe", nombre: "Felipe Aránguiz", email: "felipe.aranguiz@example.com", rut: "19.123.765-K" },
+  { id: "cli-rosa", nombre: "Rosa Maldonado", email: "rosa.maldonado@example.com", rut: "14.234.876-4" },
+  { id: "cli-julian", nombre: "Julián Espinoza", email: "julian.espinoza@example.com", rut: "17.890.987-8" },
 ];
 
 /** Actores sintéticos. Hay dos de Administración para que quien crea una propuesta no sea quien la decide. */
