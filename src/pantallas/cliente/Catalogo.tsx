@@ -5,7 +5,7 @@ import { precioVigente } from "@/dominio/reglas";
 import { relojSistema } from "@/dominio/reloj";
 import type { Categoria, Oferta } from "@/dominio/tipos";
 import { Boton, Campo, EnlaceBoton, Ficha, Monto, Titulo, Vacio, estiloCampo } from "@/componentes/ui";
-import { disponibilidad, esPropio, nombreProveedor } from "@/estado/consultas";
+import { contar, disponibilidad, esPropio, nombreProveedor } from "@/estado/consultas";
 import { useDatos, useTienda } from "@/estado/Tienda";
 
 const CATEGORIAS: (Categoria | null)[] = [null, "planta", "insumo", "servicio"];
@@ -129,7 +129,7 @@ function FichaOferta({ oferta, onAgregada }: { oferta: Oferta; onAgregada: (m: s
         <Monto valor={precioVigente(oferta).precio} />
       </p>
       <p className="text-xs text-piedra">
-        por {oferta.unidad} · {oferta.tipo === "servicio" ? `se hace en ${oferta.plazoDias} ${oferta.plazoDias === 1 ? "día" : "días"}` : `listo en ${oferta.plazoDias} días`}
+        por {oferta.unidad} · {oferta.tipo === "servicio" ? "se hace en" : "listo en"} {contar(oferta.plazoDias, "día", "días")}
       </p>
       {oferta.bajoConsumoAgua && <p className="mt-1 text-xs font-semibold text-monte">Bajo consumo de agua</p>}
       <p className={`mt-2 text-sm font-semibold ${disp.agotada ? "text-ladrillo" : "text-monte"}`}>{disp.texto}</p>

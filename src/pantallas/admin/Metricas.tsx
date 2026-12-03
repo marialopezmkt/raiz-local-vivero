@@ -6,7 +6,7 @@ import { metricasProveedores, resumenVentas, serieMensual, TODOS_LOS_ESTADOS, to
 import { nombrePeriodo, periodoDe, relojSistema } from "@/dominio/reloj";
 import { GraficoMeses } from "@/componentes/GraficoMeses";
 import { Campo, ChipParte, Ficha, Monto, Titulo, estiloCampo } from "@/componentes/ui";
-import { nombreProveedor } from "@/estado/consultas";
+import { contar, nombreProveedor } from "@/estado/consultas";
 import { useDatos } from "@/estado/Tienda";
 import { mesesRecientes } from "../ventas/Pedidos";
 
@@ -81,7 +81,7 @@ export function Metricas() {
         <Indicador
           titulo="Ticket promedio"
           valor={r.ticketPromedio === null ? SIN_DATOS : <Monto valor={r.ticketPromedio} />}
-          detalle={r.pedidosConVenta > 0 ? `${r.pedidosConVenta} pedidos con venta` : "No hay pedidos con venta."}
+          detalle={r.pedidosConVenta > 0 ? contar(r.pedidosConVenta, "pedido con venta", "pedidos con venta") : "No hay pedidos con venta."}
         />
       </div>
 
@@ -152,12 +152,12 @@ export function Metricas() {
                 <p className="font-semibold">{nombreProveedor(e, m.proveedorId)}</p>
                 <p>
                   Tasa de rechazo: <strong>{m.tasaRechazo === null ? SIN_DATOS : formatearFraccion(m.tasaRechazo)}</strong>
-                  {m.tasaRechazo !== null && <span className="text-piedra"> ({m.rechazos} de {m.respuestas} respuestas)</span>}
+                  {m.tasaRechazo !== null && <span className="text-piedra"> ({m.rechazos} de {contar(m.respuestas, "respuesta", "respuestas")})</span>}
                 </p>
                 <p>
                   Horas promedio de confirmación:{" "}
                   <strong>{m.horasConfirmacion === null ? SIN_DATOS : `${m.horasConfirmacion.toLocaleString("es-CL")} h`}</strong>
-                  {m.horasConfirmacion !== null && <span className="text-piedra"> ({m.confirmaciones} confirmaciones)</span>}
+                  {m.horasConfirmacion !== null && <span className="text-piedra"> ({contar(m.confirmaciones, "confirmación", "confirmaciones")})</span>}
                 </p>
               </li>
             ))}

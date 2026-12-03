@@ -35,3 +35,6 @@ export function disponibilidad(e: Entidades, oferta: Oferta, ahora: Instante, fe
     ? { agotada: false, texto: `Cupo ${semana}: quedan ${cupo.disponible} de ${cupo.capacidad}`, maximo: cupo.disponible }
     : { agotada: true, texto: `Semana completa (${semana})`, maximo: 0 };
 }
+
+/** «1 día», «2 días». */
+export const contar = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;

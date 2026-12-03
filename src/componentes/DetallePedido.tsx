@@ -6,7 +6,7 @@ import { estadoPedido, partesDePedido, subtotalLinea, totalesDe, totalPedido } f
 import { formatearFecha, formatearInstante } from "@/dominio/reloj";
 import { ESTADOS_SIN_COBRO } from "@/dominio/transiciones";
 import type { CambiosReasignacion, Entidades, Parte, Pedido, Propuesta } from "@/dominio/tipos";
-import { nombreActor, nombreCliente, nombreProveedor } from "@/estado/consultas";
+import { contar, nombreActor, nombreCliente, nombreProveedor } from "@/estado/consultas";
 import { ChipPago, ChipParte, ChipPedido, ChipPropuesta, Ficha, FilaMonto, FRASE_PARTE, Monto } from "./ui";
 
 export function describirEntrega(pedido: Pedido): string {
@@ -146,7 +146,7 @@ export function comparacionDePropuesta(e: Entidades, parte: Parte, prop: Propues
   return [
     { etiqueta: "Proveedor", antes: nombreProveedor(e, antes.proveedorId), despues: nombreProveedor(e, c.proveedorNuevoId) },
     { etiqueta: "Oferta", antes: ofertasAntes, despues: ofertasDespues },
-    { etiqueta: "Plazo", antes: `${plazo(idsAntes)} días`, despues: `${plazo(idsDespues)} días` },
+    { etiqueta: "Plazo", antes: contar(plazo(idsAntes), "día", "días"), despues: contar(plazo(idsDespues), "día", "días") },
     { etiqueta: "Total", antes: <Monto valor={c.totalAnterior} />, despues: <Monto valor={c.totalNuevo} className="font-bold" /> },
   ];
 }

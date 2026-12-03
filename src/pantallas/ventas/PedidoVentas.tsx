@@ -7,7 +7,7 @@ import { ESTADOS_CONSUMIDO } from "@/dominio/transiciones";
 import type { Oferta, Parte } from "@/dominio/tipos";
 import { CabeceraPedido, Comparacion, DiferenciaPrecio, TarjetaParte, TotalesPedido } from "@/componentes/DetallePedido";
 import { AvisoError, AvisoExito, Boton, Campo, EnlaceBoton, Ficha, Monto, Vacio, estiloCampo } from "@/componentes/ui";
-import { disponibilidad, nombreProveedor } from "@/estado/consultas";
+import { contar, disponibilidad, nombreProveedor } from "@/estado/consultas";
 import { useDatos, useOperacion } from "@/estado/Tienda";
 import { CancelarPedido } from "../cliente/PedidoCliente";
 import { reconstruirPedido } from "@/dominio/conciliacion";
@@ -231,7 +231,7 @@ function Reasignar({ parte }: { parte: Parte }) {
                   {o.ofertas.map((x, i) => `${parte.lineas[i].cantidad} × ${x.nombre}`).join(" + ")} · {nombreProveedor(e, o.proveedorId)}
                 </span>
                 <span className="block">
-                  Total <Monto valor={o.total} /> · plazo {o.plazo} días
+                  Total <Monto valor={o.total} /> · plazo {contar(o.plazo, "día", "días")}
                 </span>
                 <span className={`block text-xs ${o.disponible ? "text-piedra" : "text-ladrillo"}`}>{o.textoDisponibilidad}</span>
               </span>
@@ -251,7 +251,7 @@ function Reasignar({ parte }: { parte: Parte }) {
                 despues: opcion.ofertas.map((o, i) => `${parte.lineas[i].cantidad} × ${o.nombre}`).join(" + "),
               },
               { etiqueta: "Disponibilidad", antes: "Rechazada", despues: opcion.textoDisponibilidad },
-              { etiqueta: "Plazo", antes: `${plazoAntes} días`, despues: `${opcion.plazo} días` },
+              { etiqueta: "Plazo", antes: contar(plazoAntes, "día", "días"), despues: contar(opcion.plazo, "día", "días") },
               { etiqueta: "Total", antes: <Monto valor={totalAntes} />, despues: <Monto valor={opcion.total} className="font-bold" /> },
             ]}
           />
